@@ -37,7 +37,7 @@ export default function Tests() {
       {error && <p className="error" role="alert">{error}</p>}
       {tests.data && tests.data.length === 0 && <p className="muted">No tests yet.</p>}
       {tests.data && tests.data.length > 0 && (
-        <div style={{ overflowX: 'auto' }}>
+        <div className="card table-card" style={{ overflowX: 'auto' }}>
           <table className="table">
             <thead>
               <tr><th>Title</th><th>Status</th><th>On</th><th>Minutes</th><th>Problems</th><th /></tr>
@@ -46,7 +46,7 @@ export default function Tests() {
               {tests.data.map((t) => (
                 <tr key={t.id}>
                   <td><Link to={`/admin/tests/${t.id}`}>{t.title}</Link></td>
-                  <td><span className="badge">{t.status}</span></td>
+                  <td><span className="badge" data-status={t.status}>{t.status}</span></td>
                   <td>
                     {t.status !== 'draft' && (
                       <button

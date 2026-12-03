@@ -38,17 +38,20 @@ export default function Problems() {
   const levelName = (id: number | null) => levels.data?.find((l) => l.id === id)?.name ?? '-'
   const topicName = (id: number | null) => topics.data?.find((t) => t.id === id)?.name ?? '-'
 
+  const all = useMemo(
+    () => (problems.data ?? []).map((p) => ({ ...p, ...changed[p.id] })),
+    [problems.data, changed],
+  )
   const rows = useMemo(
     () =>
-      (problems.data ?? [])
-        .map((p) => ({ ...p, ...changed[p.id] }))
+      all
         .filter(
         (p) =>
           (!level || String(p.level_id) === level) &&
           (!topic || String(p.topic_id) === topic) &&
           (!published || String(p.is_published) === published),
       ),
-    [problems.data, changed, level, topic, published],
+    [all, level, topic, published],
   )
 
   return (
@@ -58,7 +61,16 @@ export default function Problems() {
         <Link to="/admin/problems/new" className="btn btn-primary">New problem</Link>
       </div>
 
-      <div className="row">
+      {problems.data && (
+        <div className="stat-tiles admin-stats">
+          <div className="stat-tile"><strong>{all.length}</strong><span>problems</span></div>
+          <div className="stat-tile"><strong>{all.filter((p) => p.is_published).length}</strong><span>published</span></div>
+          <div className="stat-tile"><strong>{all.filter((p) => p.is_published && p.is_free).length}</strong><span>free for guests</span></div>
+          <div className="stat-tile"><strong>{all.filter((p) => p.testTitle).length}</strong><span>in tests</span></div>
+        </div>
+      )}
+
+      <div className="row admin-toolbar">
         <label className="field">
           Level
           <select className="input" value={level} onChange={(e) => setLevel(e.target.value)}>
@@ -88,7 +100,7 @@ export default function Problems() {
       {flagError && <p className="error" role="alert">{flagError}</p>}
       {problems.data && rows.length === 0 && <p className="muted">No problems match.</p>}
       {rows.length > 0 && (
-        <div style={{ overflowX: 'auto' }}>
+        <div className="card table-card" style={{ overflowX: 'auto' }}>
           <table className="table">
             <thead>
               <tr>
@@ -98,11 +110,11 @@ export default function Problems() {
             <tbody>
               {rows.map((p) => (
                 <tr key={p.id}>
-                  <td>{p.number}</td>
+                  <td><span className="catalog-num">{p.number}</span></td>
                   <td><Link to={`/admin/problems/${p.id}`}><MathText text={p.title} /></Link></td>
-                  <td>{levelName(p.level_id)}</td>
+                  <td><span className="badge" data-level={levelName(p.level_id).toLowerCase()}>{levelName(p.level_id)}</span></td>
                   <td>{topicName(p.topic_id)}</td>
-                  <td>{p.answer_type ?? '-'}</td>
+                  <td className="muted">{p.answer_type ?? '-'}</td>
                   <td>
                     <button
                       type="button"

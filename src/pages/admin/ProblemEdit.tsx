@@ -187,13 +187,15 @@ export default function ProblemEdit() {
     <form className="stack" onSubmit={onSubmit} noValidate>
       <div className="row admin-head">
         <h1>{savedId === null ? 'New problem' : `Problem ${form.number}`}</h1>
-        <Link to="/admin">Back to problems</Link>
+        <Link to="/admin" className="btn btn-ghost">Back to problems</Link>
       </div>
 
+      <section className="card stack">
+      <h2>Problem</h2>
       <div className="row">
         <label className="field">
           Number
-          <input className="input" inputMode="numeric" value={form.number} onChange={(e) => set('number', e.target.value)} />
+          <input className="input input-short" inputMode="numeric" value={form.number} onChange={(e) => set('number', e.target.value)} />
         </label>
         <label className="field">
           Level
@@ -220,13 +222,15 @@ export default function ProblemEdit() {
         Statement
         <textarea className="input" rows={5} value={form.statement} onChange={(e) => set('statement', e.target.value)} />
       </label>
-      <div className="card admin-preview" aria-label="Statement preview">
-        <p className="muted">Preview</p>
+      <div className="admin-preview" aria-label="Statement preview">
+        <p className="section-label">Preview</p>
         <h2><MathText text={form.title} /></h2>
         <MathText text={form.statement} />
       </div>
+      </section>
 
-      <section className="stack">
+      <section className="card stack">
+        <h2>Figure and video</h2>
         <label className="field">
           Figure (PNG, JPEG, WebP or SVG, up to 2 MB)
           <input type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml" onChange={(e) => { onFigure(e.target.files?.[0]); e.target.value = '' }} />
@@ -238,13 +242,13 @@ export default function ProblemEdit() {
             <div><button type="button" className="btn btn-ghost" onClick={onRemoveFigure}>Remove figure</button></div>
           </div>
         )}
-      </section>
 
       <label className="field">
         Video link (optional)
         <input className="input" type="url" value={form.videoUrl} onChange={(e) => set('videoUrl', e.target.value)} placeholder="https://youtube.com/shorts/..." />
         {videoMessage && <span className="error" role="alert">{videoMessage}</span>}
       </label>
+      </section>
 
       <fieldset className="card stack">
         <legend>Answer</legend>
@@ -294,16 +298,19 @@ export default function ProblemEdit() {
         )}
       </fieldset>
 
+      <section className="card stack">
+      <h2>Solution</h2>
       <label className="field">
         Solution
         <textarea className="input" rows={5} value={form.solution} onChange={(e) => set('solution', e.target.value)} />
       </label>
-      <div className="card admin-preview" aria-label="Solution preview">
-        <p className="muted">Solution preview</p>
+      <div className="admin-preview" aria-label="Solution preview">
+        <p className="section-label">Solution preview</p>
         <MathText text={form.solution} />
       </div>
+      </section>
 
-      <div className="row">
+      <div className="card row">
         <label className="row"><input type="checkbox" checked={form.isFree} onChange={(e) => set('isFree', e.target.checked)} /> Free for guests</label>
         <label className="row"><input type="checkbox" checked={form.isPublished} onChange={(e) => set('isPublished', e.target.checked)} /> Published</label>
       </div>
@@ -319,8 +326,8 @@ export default function ProblemEdit() {
       )}
       {error && <p className="error" role="alert">{error}</p>}
       {saved && <p className="success" role="status">Saved.</p>}
-      <div className="row">
-        <button type="submit" className="btn btn-primary" disabled={busy || warn}>{busy ? 'Saving...' : 'Save'}</button>
+      <div className="row save-bar">
+        <button type="submit" className="btn btn-primary btn-lg" disabled={busy || warn}>{busy ? 'Saving...' : 'Save'}</button>
       </div>
     </form>
   )

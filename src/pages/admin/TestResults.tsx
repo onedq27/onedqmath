@@ -12,8 +12,10 @@ export default function TestResults() {
     <div className="stack">
       <div className="row admin-head">
         <h1>Results{r ? `: ${r.title}` : ''}</h1>
-        <button className="btn btn-ghost" onClick={results.reload}>Refresh</button>
-        <Link to="/admin/tests">Back to tests</Link>
+        <div className="row">
+          <button className="btn btn-ghost" onClick={results.reload}>Refresh</button>
+          <Link to="/admin/tests" className="btn btn-ghost">Back to tests</Link>
+        </div>
       </div>
       {results.loading && <p className="muted">Loading...</p>}
       {results.error && <p className="error" role="alert">{results.error}</p>}
@@ -25,7 +27,7 @@ export default function TestResults() {
             {r.leaderboard.length === 0 ? (
               <p className="muted">Nobody has finished yet.</p>
             ) : (
-              <div style={{ overflowX: 'auto' }}>
+              <div className="card table-card" style={{ overflowX: 'auto' }}>
                 <table className="table">
                   <thead><tr><th>Rank</th><th>Nickname</th><th>Score</th><th>Time</th></tr></thead>
                   <tbody>
@@ -45,7 +47,7 @@ export default function TestResults() {
             {r.participants.length === 0 ? (
               <p className="muted">Nobody has started this test.</p>
             ) : (
-              <div style={{ overflowX: 'auto' }}>
+              <div className="card table-card" style={{ overflowX: 'auto' }}>
                 <table className="table admin-grid">
                   <thead>
                     <tr>
@@ -65,12 +67,18 @@ export default function TestResults() {
                             {r.problems.map((p) => {
                               const m = a.marks[p.id]
                               return (
-                                <td key={p.id} className={m === true ? 'success' : m === false ? 'error' : 'muted'}>
-                                  {m === true ? 'Right' : m === false ? 'Wrong' : '-'}
+                                <td key={p.id}>
+                                  {m === undefined ? (
+                                    <span className="muted">-</span>
+                                  ) : (
+                                    <span className={`mark ${m ? 'ok' : 'bad'}`} title={m ? 'Right' : 'Wrong'}>
+                                      <span className="sr-only">{m ? 'Right' : 'Wrong'}</span>
+                                    </span>
+                                  )}
                                 </td>
                               )
                             })}
-                            <td>{a.score ?? 0}</td>
+                            <td><strong>{a.score ?? 0}</strong></td>
                           </>
                         )}
                       </tr>

@@ -158,13 +158,17 @@ export default function TestEdit() {
   return (
     <div className="stack">
       <div className="row admin-head">
-        <h1>{savedId === null ? 'New test' : 'Edit test'}</h1>
-        <span className="badge">{status}</span>
-        {savedId !== null && status !== 'draft' && <Link to={`/admin/tests/${savedId}/results`}>Results</Link>}
-        {savedId !== null && status !== 'draft' && <Link to={`/t/${savedId}/leaderboard`}>Leaderboard</Link>}
+        <div className="row">
+          <h1>{savedId === null ? 'New test' : 'Edit test'}</h1>
+          <span className="badge" data-status={status}>{status}</span>
+        </div>
+        <div className="row">
+          {savedId !== null && status !== 'draft' && <Link to={`/admin/tests/${savedId}/results`} className="btn btn-ghost">Results</Link>}
+          {savedId !== null && status !== 'draft' && <Link to={`/t/${savedId}/leaderboard`} className="btn btn-ghost">Leaderboard</Link>}
+        </div>
       </div>
       {savedId !== null && (
-        <div className="field">
+        <div className="card field">
           <label htmlFor="share-link">Link for participants</label>
           <div className="row">
             <input id="share-link" ref={linkRef} className="input admin-choice-text" readOnly value={shareLink} onFocus={(e) => e.target.select()} />
@@ -175,6 +179,8 @@ export default function TestEdit() {
       )}
       {!editable && <p className="muted">Only a draft can be changed. This test is {status}.</p>}
 
+      <section className="card stack">
+      <h2>Details</h2>
       <label className="field">
         Title
         <input className="input" value={title} disabled={!editable} onChange={(e) => setTitle(e.target.value)} />
@@ -185,16 +191,18 @@ export default function TestEdit() {
       </label>
       <label className="field">
         Minutes
-        <input className="input" inputMode="numeric" value={minutes} disabled={!editable} onChange={(e) => setMinutes(e.target.value)} />
+        <input className="input input-short" inputMode="numeric" value={minutes} disabled={!editable} onChange={(e) => setMinutes(e.target.value)} />
       </label>
+      </section>
 
       <section className="card stack">
         <h2>Problems in this test</h2>
         {chosen.length === 0 && <p className="muted">No problems yet. Add some from the list below.</p>}
         <ol className="admin-list">
           {chosen.map((p, i) => (
-            <li key={p.id} className="row">
-              <span>#{p.number} <MathText text={p.title} /></span>
+            <li key={p.id} className="row admin-row">
+              <span className="catalog-num">{p.number}</span>
+              <span className="admin-choice-text"><MathText text={p.title} /></span>
               {editable && (
                 <>
                   <button className="btn btn-ghost" aria-label={`Move problem ${p.number} up`} disabled={i === 0} onClick={() => move(i, -1)}>Up</button>
@@ -214,8 +222,9 @@ export default function TestEdit() {
           {choices.length === 0 && <p className="muted">No unpublished problems left.</p>}
           <ul className="admin-list">
             {choices.map((p) => (
-              <li key={p.id} className="row">
-                <span>#{p.number} <MathText text={p.title} /></span>
+              <li key={p.id} className="row admin-row">
+                <span className="catalog-num">{p.number}</span>
+                <span className="admin-choice-text"><MathText text={p.title} /></span>
                 <button className="btn btn-ghost" aria-label={`Add problem ${p.number}`} onClick={() => setChosen([...chosen, p])}>Add</button>
               </li>
             ))}
@@ -243,7 +252,7 @@ export default function TestEdit() {
       )}
 
       {!confirming && (
-        <div className="row">
+        <div className="row save-bar">
           {editable && <button className="btn btn-primary" disabled={busy} onClick={onSave}>Save</button>}
           {editable && <button className="btn btn-ghost" disabled={busy} onClick={() => setConfirming('published')}>Publish</button>}
           {status === 'published' && <button className="btn btn-ghost" disabled={busy} onClick={() => setConfirming('closed')}>Close</button>}

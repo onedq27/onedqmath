@@ -15,8 +15,8 @@ export default function AdminApp() {
   if (!profile?.isAdmin) return <NotFound />
 
   return (
-    <div className="page stack">
-      <nav className="nav admin-nav" aria-label="Admin">
+    <div className="page stack admin">
+      <nav className="admin-nav" aria-label="Admin">
         <NavLink to="/admin" end>Problems</NavLink>
         <NavLink to="/admin/tests">Tests</NavLink>
         <NavLink to="/admin/taxonomy">Levels and topics</NavLink>

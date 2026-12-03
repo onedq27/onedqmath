@@ -45,7 +45,7 @@ function Section({ title, table, fetcher }: { title: string; table: TaxonomyTabl
       {list.error && <p className="error" role="alert">{list.error}</p>}
       <ul className="admin-list">
         {list.data?.map((item) => (
-          <li key={item.id} className="row">
+          <li key={item.id} className="row admin-row">
             {editing?.id === item.id ? (
               <>
                 <input
@@ -59,7 +59,7 @@ function Section({ title, table, fetcher }: { title: string; table: TaxonomyTabl
               </>
             ) : (
               <>
-                <span>{item.name}</span>
+                <span className="admin-choice-text">{item.name}</span>
                 <button className="btn btn-ghost" onClick={() => setEditing({ id: item.id, name: item.name })}>
                   Rename
                 </button>
@@ -87,8 +87,10 @@ export default function Taxonomy() {
   return (
     <div className="stack">
       <h1>Levels and topics</h1>
-      <Section title="Levels" table="levels" fetcher={fetchLevels} />
-      <Section title="Topics" table="topics" fetcher={fetchTopics} />
+      <div className="admin-two">
+        <Section title="Levels" table="levels" fetcher={fetchLevels} />
+        <Section title="Topics" table="topics" fetcher={fetchTopics} />
+      </div>
     </div>
   )
 }
