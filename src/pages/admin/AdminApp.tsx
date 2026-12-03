@@ -1,4 +1,4 @@
-import { NavLink, Route, Routes } from 'react-router-dom'
+import { NavLink, Route, Routes, useLocation } from 'react-router-dom'
 import { useAuth } from '../../auth/AuthProvider'
 import NotFound from '../NotFound'
 import Problems from './Problems'
@@ -11,13 +11,16 @@ import Users from './Users'
 
 export default function AdminApp() {
   const { profile, loading } = useAuth()
+  const { pathname } = useLocation()
+  // The problem editor lives under /admin/problems: it belongs to the Problems tab.
+  const onProblems = pathname === '/admin' || pathname === '/admin/' || pathname.startsWith('/admin/problems')
   if (loading) return <p className="page muted">Loading...</p>
   if (!profile?.isAdmin) return <NotFound />
 
   return (
     <div className="page stack admin">
       <nav className="admin-nav" aria-label="Admin">
-        <NavLink to="/admin" end>Problems</NavLink>
+        <NavLink to="/admin" end className={onProblems ? 'active' : undefined}>Problems</NavLink>
         <NavLink to="/admin/tests">Tests</NavLink>
         <NavLink to="/admin/taxonomy">Levels and topics</NavLink>
         <NavLink to="/admin/users">Users</NavLink>
