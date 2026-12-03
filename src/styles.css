@@ -133,6 +133,8 @@ img { max-width: 100%; }
 }
 .chip:hover { border-color: var(--accent); }
 .chip.active { background: var(--accent); border-color: var(--accent); color: #1a1300; font-weight: 600; }
+.back-link { align-self: flex-start; color: var(--muted); text-decoration: none; font-size: 0.95rem; }
+.back-link:hover { color: var(--accent); }
 .catalog-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.5rem; }
 .catalog-row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.75rem; color: inherit; text-decoration: none; }
 .catalog-row:hover { border-color: var(--accent); }

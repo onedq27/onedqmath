@@ -60,6 +60,7 @@ export default function Problem() {
   if (load.state === 'login_required') {
     return (
       <div className="page stack">
+        <Link to="/" className="back-link">← All problems</Link>
         <h1>Problem {number}</h1>
         <p>Sign up to see this problem. It is free.</p>
         <Link to={`/login?mode=signup&next=/p/${number}`} className="btn btn-primary">Sign up to continue</Link>
@@ -100,6 +101,7 @@ export default function Problem() {
 
   return (
     <div className="page stack">
+      <Link to="/" className="back-link">← All problems</Link>
       <div className="row">
         <h1><MathText text={problem.title} /></h1>
         {solved && <span className="badge">Solved</span>}

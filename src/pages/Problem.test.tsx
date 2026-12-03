@@ -82,6 +82,7 @@ describe('Problem page', () => {
       'href',
       '/login?mode=signup&next=/p/7',
     )
+    expect(screen.getByRole('link', { name: '← All problems' })).toHaveAttribute('href', '/')
   })
 
   it('shows not found on not_found', async () => {
