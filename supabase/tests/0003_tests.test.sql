@@ -1,5 +1,5 @@
 begin;
-select plan(135);
+select plan(138);
 
 -- ---- helpers (copy these into every DB test file) --------------------------
 create function pg_temp.make_user(uid uuid, nick text, admin boolean default false)
@@ -95,6 +95,10 @@ select throws_ok($$update public.test_problems set problem_id = 9104 where test_
 -- problems.is_published: not while in a test that is not closed (802 is draft)
 select throws_ok($$update public.problems set is_published = true where id = 9105$$,
   null, 'problem_in_open_test', 'a problem in a draft test cannot be published');
+select lives_ok($$update public.problems set is_free = false, title = title where id = 9105$$,
+  'a problem in a draft test can be made not free');
+select throws_ok($$update public.problems set is_free = true where id = 9105$$,
+  null, 'problem_in_open_test', 'a problem in a draft test cannot be made free');
 select lives_ok($$delete from public.test_problems where test_id = 802$$,
   'test_problems can be deleted while draft');
 
@@ -134,6 +138,9 @@ select throws_ok($$delete from public.test_problems where test_id = 801$$,
   null, 'test_not_draft', 'test_problems of a published test cannot be deleted');
 select throws_ok($$update public.problems set is_published = true where id = 9101$$,
   null, 'problem_in_open_test', 'a problem in a published test cannot be published');
+update public.problems set is_free = false where id = 9101;
+select throws_ok($$update public.problems set is_free = true where id = 9101$$,
+  null, 'problem_in_open_test', 'a problem in a published test cannot be made free');
 
 -- leaderboard fixtures: finished attempts on 804 and 805, one running attempt on 804
 insert into public.test_attempts (test_id, user_id, started_at, deadline, submitted_at, score, duration_seconds) values

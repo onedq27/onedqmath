@@ -110,7 +110,8 @@ export default function Problems() {
                       className="switch"
                       aria-checked={p.is_free}
                       aria-label={`Free: problem ${p.number}`}
-                      disabled={busy === `${p.id}.is_free`}
+                      disabled={busy === `${p.id}.is_free` || (p.testOpen && !p.is_free)}
+                      title={p.testOpen && !p.is_free ? 'In a test that is not closed' : undefined}
                       onClick={() => void flip(p, 'is_free')}
                     />
                   </td>
@@ -121,11 +122,12 @@ export default function Problems() {
                       className="switch"
                       aria-checked={p.is_published}
                       aria-label={`Published: problem ${p.number}`}
-                      disabled={busy === `${p.id}.is_published`}
+                      disabled={busy === `${p.id}.is_published` || (p.testOpen && !p.is_published)}
+                      title={p.testOpen && !p.is_published ? 'In a test that is not closed' : undefined}
                       onClick={() => void flip(p, 'is_published')}
                     />
                   </td>
-                  <td>{p.testTitle && <span className="badge" title={p.testTitle}>in test</span>}</td>
+                  <td>{p.testTitle && <span className="badge" title={p.testTitle}>{p.testOpen ? 'in test' : 'in closed test'}</span>}</td>
                 </tr>
               ))}
             </tbody>

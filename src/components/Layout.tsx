@@ -7,13 +7,15 @@ export default function Layout({ children }: { children: ReactNode }) {
   const { session, profile } = useAuth()
   const [theme, setTheme] = useState<Theme>(currentTheme)
   useEffect(() => applyTheme(theme), [theme])
+  const logo = `url(${import.meta.env.BASE_URL}logo.png)`
   const other: Theme = theme === 'dark' ? 'light' : 'dark'
   return (
     <>
       <header className="site-header">
         <div className="site-header-inner">
           <Link to="/" className="brand" aria-label="onedq math home">
-            <img src={`${import.meta.env.BASE_URL}logo.png`} alt="" height={32} />
+            {/* the logo as a mask, so it takes the theme's accent colour */}
+            <span className="brand-mark" style={{ WebkitMaskImage: logo, maskImage: logo }} />
           </Link>
           <nav className="nav" aria-label="Main">
             <NavLink to="/" end>Problems</NavLink>

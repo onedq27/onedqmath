@@ -31,7 +31,7 @@ export function explainError(error: DbError, context?: { number?: number }): Adm
     return new AdminError('A published problem cannot be added to a test. Unpublish it first.')
   }
   if (text.includes('problem_in_open_test')) {
-    return new AdminError('This problem is in a test that is not closed yet, so it cannot be published.')
+    return new AdminError('This problem is in a test that is not closed yet, so it cannot be published or made free.')
   }
   if (text.includes('problem_in_running_attempt')) {
     return new AdminError(
@@ -88,28 +88,33 @@ export interface ProblemRow {
   is_published: boolean
   /** Title of the test that uses this problem, if any. */
   testTitle: string | null
+  /** True while that test is not closed: the problem can then be neither published nor made free. */
+  testOpen: boolean
 }
 
 export async function listProblems(): Promise<ProblemRow[]> {
   const [problems, links] = await Promise.all([
-    fetchAll<Omit<ProblemRow, 'testTitle'>>((a, b) =>
+    fetchAll<Omit<ProblemRow, 'testTitle' | 'testOpen'>>((a, b) =>
       supabase
         .from('problems')
         .select('id,number,title,level_id,topic_id,answer_type,is_free,is_published')
         .order('number')
         .range(a, b),
     ),
-    fetchAll<{ problem_id: number; tests: { title: string } | null }>((a, b) =>
-      supabase.from('test_problems').select('problem_id, tests(title)').order('test_id').order('problem_id').range(a, b),
+    fetchAll<{ problem_id: number; tests: { title: string; status: string } | null }>((a, b) =>
+      supabase.from('test_problems').select('problem_id, tests(title,status)').order('test_id').order('problem_id').range(a, b),
     ),
   ])
   const inTest = new Map<number, string>()
+  const open = new Set<number>()
   for (const l of links) {
     inTest.set(l.problem_id, l.tests?.title ?? 'a test')
+    if (l.tests?.status !== 'closed') open.add(l.problem_id)
   }
   return problems.map((p) => ({
     ...p,
     testTitle: inTest.get(p.id) ?? null,
+    testOpen: open.has(p.id),
   }))
 }
 
