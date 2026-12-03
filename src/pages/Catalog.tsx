@@ -89,8 +89,8 @@ export default function Catalog() {
         ) : (
           <section className="card hero">
             <div className="hero-text">
-              <h1>Solve it before the video does.</h1>
-              <p className="muted">Short math puzzles from the onedq channel. Type your answer, check it, then watch.</p>
+              <h1>Keep track of what you solve</h1>
+              <p className="muted">A free account saves your progress and opens every problem and test.</p>
             </div>
             <div className="row">
               <Link to="/login?mode=signup" className="btn btn-primary btn-lg">Create free account</Link>
