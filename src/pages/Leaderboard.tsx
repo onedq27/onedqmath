@@ -26,20 +26,32 @@ function Board({ testId }: { testId: number }) {
     void load()
   }, [load])
 
+  const me = rows?.find((r) => r.is_me)
+  const medal = (rank: number) => (rank === 1 ? '🥇' : rank === 2 ? '🥈' : rank === 3 ? '🥉' : null)
+
   return (
-    <div className="page stack">
-      <h1>Leaderboard</h1>
-      <div className="row">
+    <div className="page stack board">
+      <Link to={`/t/${testId}`} className="back-link">← Back to the test</Link>
+      <div className="row admin-head">
+        <h1>Leaderboard</h1>
         <button className="btn btn-ghost" onClick={() => void load()} disabled={busy}>
           Refresh
         </button>
-        <Link to={`/t/${testId}`}>Back to the test</Link>
       </div>
       {failed && <p className="error">Could not load the leaderboard.</p>}
       {!rows && !failed && <p className="muted">Loading…</p>}
       {rows && rows.length === 0 && <p className="muted">No results yet.</p>}
+      {rows && me && (
+        <div className="card board-me">
+          <span className="board-me-rank">#{me.rank}</span>
+          <span>
+            <strong>Your place</strong>
+            <span className="muted"> of {rows.length} · score {me.score} · {formatDuration(me.duration_seconds)}</span>
+          </span>
+        </div>
+      )}
       {rows && rows.length > 0 && (
-        <div style={{ overflowX: 'auto' }}>
+        <div className="card board-card" style={{ overflowX: 'auto' }}>
           <table className="table">
             <thead>
               <tr>
@@ -52,10 +64,15 @@ function Board({ testId }: { testId: number }) {
             <tbody>
               {rows.map((r, i) => (
                 <tr key={i} className={r.is_me ? 'lb-me' : undefined}>
-                  <td>{r.rank}</td>
-                  <td>{r.nickname}</td>
-                  <td>{r.score}</td>
-                  <td>{formatDuration(r.duration_seconds)}</td>
+                  <td className="board-rank">
+                    {medal(r.rank) ? <span role="img" aria-label={`Rank ${r.rank}`}>{medal(r.rank)}</span> : r.rank}
+                  </td>
+                  <td>
+                    {r.nickname}
+                    {r.is_me && <span className="badge board-you">You</span>}
+                  </td>
+                  <td><strong>{r.score}</strong></td>
+                  <td className="board-time">{formatDuration(r.duration_seconds)}</td>
                 </tr>
               ))}
             </tbody>

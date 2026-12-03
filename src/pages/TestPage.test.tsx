@@ -181,6 +181,26 @@ describe('TestPage', () => {
     expect(api.saveAnswer).toHaveBeenCalledTimes(1) // the debounced save was replaced, not repeated
   })
 
+  it('does not ask to submit right after the test is started', async () => {
+    vi.mocked(api.getAttempt)
+      .mockRejectedValueOnce(new api.ApiError('not_started', 'not_started'))
+      .mockResolvedValue(attempt())
+    vi.mocked(api.listTests).mockResolvedValue([
+      { id: 5, title: 'T', description: '', duration_minutes: 1, status: 'published', problem_count: 1, my_state: 'not_started' },
+    ])
+    vi.mocked(api.startTest).mockResolvedValue(undefined)
+    renderPage()
+    await flush()
+    fireEvent.click(screen.getByRole('button', { name: 'Start' }))
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Yes, start' }))
+      await vi.advanceTimersByTimeAsync(0)
+    })
+    expect(screen.getByRole('timer')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Yes, submit' })).toBeNull()
+    expect(screen.getByRole('button', { name: 'Submit' })).toBeInTheDocument()
+  })
+
   it('says a closed test the user never started is closed', async () => {
     vi.mocked(api.getAttempt).mockRejectedValue(new api.ApiError('not_started', 'not_started'))
     vi.mocked(api.listTests).mockResolvedValue([

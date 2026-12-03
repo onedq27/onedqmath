@@ -56,6 +56,7 @@ describe('Account', () => {
 
   it('renames and refreshes the profile', async () => {
     renderAccount()
+    await userEvent.click(screen.getByRole('button', { name: 'Edit nickname' }))
     const input = screen.getByLabelText('Nickname')
     await userEvent.clear(input)
     await userEvent.type(input, 'Bob')
@@ -67,6 +68,7 @@ describe('Account', () => {
   it('maps nickname_taken to a message', async () => {
     vi.mocked(api.setNickname).mockRejectedValue(new api.ApiError('nickname_taken', 'x'))
     renderAccount()
+    await userEvent.click(screen.getByRole('button', { name: 'Edit nickname' }))
     const input = screen.getByLabelText('Nickname')
     await userEvent.clear(input)
     await userEvent.type(input, 'Bob')

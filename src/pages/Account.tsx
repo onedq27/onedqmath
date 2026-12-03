@@ -13,6 +13,7 @@ export default function Account() {
   const [error, setError] = useState<string | null>(null)
   const [signOutError, setSignOutError] = useState<string | null>(null)
   const [saved, setSaved] = useState(false)
+  const [editing, setEditing] = useState(false)
   const [confirming, setConfirming] = useState(false)
   const [typed, setTyped] = useState('')
   const [deleteError, setDeleteError] = useState<string | null>(null)
@@ -40,6 +41,7 @@ export default function Account() {
       await api.setNickname(value.trim())
       await refreshProfile()
       setSaved(true)
+      setEditing(false)
     } catch (err) {
       setError(nicknameMessage(err))
     }
@@ -80,11 +82,61 @@ export default function Account() {
       <Link to="/" className="back-link">← All problems</Link>
       <div className="card account-head">
         <span className="avatar" aria-hidden="true">{profile.nickname.charAt(0).toUpperCase()}</span>
-        <div className="account-who">
-          <h1>{profile.nickname}</h1>
-          {email && <p className="muted">{email}</p>}
-        </div>
-        <button type="button" className="btn" onClick={() => void leave()}>Sign out</button>
+        {editing ? (
+          <form className="account-who stack" onSubmit={(e) => void rename(e)}>
+            <input
+              className="input"
+              aria-label="Nickname"
+              autoFocus
+              value={value}
+              maxLength={20}
+              onChange={(e) => setValue(e.target.value)}
+            />
+            <span className="hint">Shown on leaderboards. 3 to 20 letters, numbers or underscores.</span>
+            {error && <p className="error" role="alert">{error}</p>}
+            <div className="row">
+              <button
+                type="submit"
+                className="btn btn-primary"
+                disabled={!value.trim() || value.trim() === profile.nickname}
+              >
+                Save nickname
+              </button>
+              <button
+                type="button"
+                className="btn btn-ghost"
+                onClick={() => {
+                  setEditing(false)
+                  setValue(profile.nickname)
+                  setError(null)
+                }}
+              >
+                Cancel
+              </button>
+            </div>
+          </form>
+        ) : (
+          <>
+            <div className="account-who">
+              <div className="account-name">
+                <h1>{profile.nickname}</h1>
+                <button
+                  type="button"
+                  className="edit-link"
+                  onClick={() => {
+                    setEditing(true)
+                    setSaved(false)
+                  }}
+                >
+                  Edit nickname
+                </button>
+              </div>
+              {email && <p className="muted">{email}</p>}
+              {saved && <p className="success">Nickname saved.</p>}
+            </div>
+            <button type="button" className="btn" onClick={() => void leave()}>Sign out</button>
+          </>
+        )}
       </div>
       {signOutError && <p className="error" role="alert">{signOutError}</p>}
 
@@ -106,34 +158,6 @@ export default function Account() {
           </div>
         </div>
       )}
-
-      <form className="card stack" onSubmit={(e) => void rename(e)}>
-        <h2>Nickname</h2>
-        <label className="field">
-          <span className="hint">Shown on leaderboards. 3 to 20 letters, numbers or underscores.</span>
-          <input
-            className="input"
-            aria-label="Nickname"
-            value={value}
-            maxLength={20}
-            onChange={(e) => {
-              setValue(e.target.value)
-              setSaved(false)
-            }}
-          />
-        </label>
-        {error && <p className="error" role="alert">{error}</p>}
-        {saved && <p className="result-banner ok">Saved.</p>}
-        <div>
-          <button
-            type="submit"
-            className="btn btn-primary"
-            disabled={!value.trim() || value.trim() === profile.nickname}
-          >
-            Save nickname
-          </button>
-        </div>
-      </form>
 
       {confirming ? (
         <div className="card stack account-delete">

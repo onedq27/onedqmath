@@ -26,27 +26,32 @@ const codeOf = (e: unknown) => (e instanceof ApiError ? e.code : 'unknown')
 function ResultView({ testId, result }: { testId: number; result: TestResult }) {
   return (
     <div className="stack">
+      <Link to="/" className="back-link">← All problems</Link>
       <h1>Result</h1>
-      <div className="card stack">
-        <p>
+      <div className="card result-hero">
+        <p className="stat">
           Score: <strong>{result.score}</strong> of {result.total}
         </p>
-        <p>
+        <p className="stat">
           Time: <strong>{formatDuration(result.duration_seconds)}</strong>
         </p>
-        <Link to={`/t/${testId}/leaderboard`}>Leaderboard</Link>
+        <Link to={`/t/${testId}/leaderboard`} className="btn btn-primary">Leaderboard</Link>
       </div>
       {!result.revealed && (
-        <p className="muted">Which answers were right, and the solutions, appear when the test closes.</p>
+        <p className="muted note">Which answers were right, and the solutions, appear when the test closes.</p>
       )}
       {result.items.map((item) => (
-        <div className="card stack" key={item.position}>
-          <div className="row">
-            <strong>
-              {item.position}. <MathText text={item.title} />
+        <div
+          className={`card stack test-item${result.revealed ? (item.is_correct ? ' right' : ' wrong') : ''}`}
+          key={item.position}
+        >
+          <div className="test-item-head">
+            <span className="test-num">{item.position}</span>
+            <strong className="test-item-title">
+              <MathText text={item.title} />
             </strong>
             {result.revealed && (
-              <span className={item.is_correct ? 'result-ok' : 'result-bad'}>
+              <span className={`pill ${item.is_correct ? 'result-ok' : 'result-bad'}`}>
                 {item.is_correct ? 'Right' : 'Wrong'}
               </span>
             )}
@@ -260,6 +265,8 @@ function TestRun({ testId }: { testId: number }) {
 
   const start = async () => {
     setMessage('')
+    // the same flag asks "submit?" on the running page: it must not carry over from "start now?"
+    setConfirming(false)
     try {
       await startTest(testId)
     } catch (e) {
@@ -302,9 +309,14 @@ function TestRun({ testId }: { testId: number }) {
   if (phase === 'closed') {
     return (
       <div className="stack">
+        <Link to="/" className="back-link">← All problems</Link>
         <h1>{summary?.title ?? 'Test'}</h1>
-        <p>This test is closed.</p>
-        <Link to={`/t/${testId}/leaderboard`}>Leaderboard</Link>
+        <div className="card stack">
+          <p>This test is closed.</p>
+          <div>
+            <Link to={`/t/${testId}/leaderboard`} className="btn btn-primary">Leaderboard</Link>
+          </div>
+        </div>
       </div>
     )
   }
@@ -323,20 +335,23 @@ function TestRun({ testId }: { testId: number }) {
 
   if (phase === 'intro') {
     return (
-      <div className="stack">
-        <h1>
-          <MathText text={summary?.title ?? 'Test'} />
-        </h1>
-        {summary?.description && (
-          <p className="muted">
-            <MathText text={summary.description} />
-          </p>
-        )}
+      <div className="stack test-intro">
+        <Link to="/" className="back-link">← All problems</Link>
         <div className="card stack">
-          <p>
-            {summary?.problem_count} problems, {summary?.duration_minutes} min to finish.
-          </p>
-          <p>One attempt. The clock starts when you press Start and does not stop.</p>
+          <h1>
+            <MathText text={summary?.title ?? 'Test'} />
+          </h1>
+          {summary?.description && (
+            <p className="muted">
+              <MathText text={summary.description} />
+            </p>
+          )}
+          <div className="stat-tiles">
+            <div className="stat-tile"><strong>{summary?.problem_count}</strong><span>problems</span></div>
+            <div className="stat-tile"><strong>{summary?.duration_minutes}</strong><span>minutes</span></div>
+            <div className="stat-tile"><strong>1</strong><span>attempt</span></div>
+          </div>
+          <p className="muted">The clock starts when you press Start and does not stop. Your answers are saved as you go.</p>
           {confirming ? (
             <div className="row">
               <span>Start now?</span>
@@ -348,10 +363,11 @@ function TestRun({ testId }: { testId: number }) {
               </button>
             </div>
           ) : (
-            <div>
-              <button className="btn btn-primary" onClick={() => setConfirming(true)}>
+            <div className="row">
+              <button className="btn btn-primary btn-lg" onClick={() => setConfirming(true)}>
                 Start
               </button>
+              <Link to={`/t/${testId}/leaderboard`} className="btn btn-ghost">Leaderboard</Link>
             </div>
           )}
           {message && <p className="error">{message}</p>}
@@ -362,20 +378,30 @@ function TestRun({ testId }: { testId: number }) {
 
   // running
   const problems = [...(attempt?.problems ?? [])].sort((a, b) => a.position - b.position)
+  const answered = problems.filter((p) => (answers[p.problem_id] ?? '').trim() !== '').length
   return (
     <div className="stack">
-      <div className={`countdown${left <= 60 ? ' low' : ''}`} role="timer" aria-label="Time left">
-        {formatDuration(left)}
+      <div className="test-bar">
+        <div className={`countdown${left <= 60 ? ' low' : ''}`} role="timer" aria-label="Time left">
+          {formatDuration(left)}
+        </div>
+        <span className="muted test-bar-count">{answered} of {problems.length} answered</span>
+        <div className="progress-track test-bar-track" aria-hidden="true">
+          <div className="progress-fill still" style={{ width: `${problems.length ? (answered / problems.length) * 100 : 0}%` }} />
+        </div>
       </div>
       {problems.map((p) => {
         const value = answers[p.problem_id] ?? ''
         const st = status[p.problem_id]
         const img = figureUrl(p.image_path)
         return (
-          <div className="card stack" key={p.problem_id}>
-            <strong>
-              {p.position}. <MathText text={p.title} />
-            </strong>
+          <div className="card stack test-item" key={p.problem_id}>
+            <div className="test-item-head">
+              <span className={`test-num${value.trim() !== '' ? ' filled' : ''}`}>{p.position}</span>
+              <strong className="test-item-title">
+                <MathText text={p.title} />
+              </strong>
+            </div>
             <MathText text={p.statement} />
             {img && <img className="problem-figure" src={img} alt="" />}
             {p.answer_type === 'choice' ? (
@@ -422,7 +448,7 @@ function TestRun({ testId }: { testId: number }) {
       })}
       {message && <p className="error">{message}</p>}
       {confirming ? (
-        <div className="row">
+        <div className="card row">
           <span>Submit your answers? You cannot change them afterwards.</span>
           <button className="btn btn-primary" onClick={() => void submit()}>
             Yes, submit
@@ -433,7 +459,7 @@ function TestRun({ testId }: { testId: number }) {
         </div>
       ) : (
         <div>
-          <button className="btn btn-primary" onClick={() => setConfirming(true)} disabled={submitting}>
+          <button className="btn btn-primary btn-lg" onClick={() => setConfirming(true)} disabled={submitting}>
             Submit
           </button>
           {submitting && <span className="muted"> Submitting…</span>}
