@@ -112,4 +112,20 @@ describe('Catalog', () => {
     expect(screen.getByRole('link', { name: /Free one/ })).toBeInTheDocument()
     expect(screen.queryByRole('link', { name: /Locked two/ })).toBeNull()
   })
+
+  it('sorts easiest first by default and offers other orders', async () => {
+    auth.value = { loading: false, session: null, profile: null }
+    api.catalog.mockResolvedValue([rows[1], rows[0], { ...rows[0], number: 3, title: 'Third' }])
+    renderPage()
+    await screen.findByRole('link', { name: /Free one/ })
+    const titles = () => screen.getAllByRole('link').map((a) => a.textContent ?? '').filter((t) => /one|two|Third/.test(t))
+    const order = () => titles().map((t) => (/Free one/.test(t) ? 1 : /Locked two/.test(t) ? 2 : 3))
+    expect(order()).toEqual([1, 3, 2])
+    await userEvent.click(screen.getByRole('button', { name: 'Sort: Easiest first' }))
+    await userEvent.click(screen.getByRole('option', { name: 'Hardest first' }))
+    expect(order()).toEqual([2, 1, 3])
+    await userEvent.click(screen.getByRole('button', { name: 'Sort: Hardest first' }))
+    await userEvent.click(screen.getByRole('option', { name: 'Newest first' }))
+    expect(order()).toEqual([3, 2, 1])
+  })
 })

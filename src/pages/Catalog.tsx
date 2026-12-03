@@ -26,6 +26,7 @@ export default function Catalog() {
   const [topic, setTopic] = useState('')
   const [query, setQuery] = useState('')
   const [status, setStatus] = useState('')
+  const [sort, setSort] = useState('')
 
   useEffect(() => {
     let cancelled = false
@@ -42,12 +43,22 @@ export default function Catalog() {
   }, [session?.user.id])
 
   const q = query.trim().toLowerCase()
+  const levelOrder = new Map(data?.levels.map((l) => [l.id, l.sort_order]))
+  const topicTone = new Map(data?.topics.map((t, i) => [t.id, `t${i % 6}`]))
+  const rank = (r: CatalogRow) => levelOrder.get(r.level_id) ?? 0
   const visible = data?.rows.filter(
     (r) =>
       (!level || r.level_id === Number(level)) &&
       (!topic || r.topic_id === Number(topic)) &&
       (!session || !status || (status === 'solved') === r.solved) &&
       (!q || r.title.toLowerCase().includes(q) || String(r.number) === q),
+  )
+  visible?.sort((a, b) =>
+    sort === 'newest'
+      ? b.number - a.number
+      : sort === 'oldest'
+        ? a.number - b.number
+        : (sort === 'hard' ? rank(b) - rank(a) : rank(a) - rank(b)) || a.number - b.number,
   )
   const total = data?.rows.length ?? 0
   const solvedCount = data?.rows.filter((r) => r.solved).length ?? 0
@@ -114,7 +125,10 @@ export default function Catalog() {
                 label="Topic"
                 value={topic}
                 onChange={setTopic}
-                options={[{ value: '', label: 'All' }, ...data.topics.map((t) => ({ value: String(t.id), label: t.name }))]}
+                options={[
+                  { value: '', label: 'All' },
+                  ...data.topics.map((t) => ({ value: String(t.id), label: t.name, tone: topicTone.get(t.id) })),
+                ]}
               />
               {session && (
                 <Dropdown
@@ -128,6 +142,17 @@ export default function Catalog() {
                   ]}
                 />
               )}
+              <Dropdown
+                label="Sort"
+                value={sort}
+                onChange={setSort}
+                options={[
+                  { value: '', label: 'Easiest first' },
+                  { value: 'hard', label: 'Hardest first' },
+                  { value: 'newest', label: 'Newest first' },
+                  { value: 'oldest', label: 'Oldest first' },
+                ]}
+              />
               {(level || topic || query || (session && status)) && (
                 <button
                   type="button"
@@ -168,7 +193,10 @@ export default function Catalog() {
                         <span className="catalog-title"><MathText text={r.title} /></span>
                         <span className="problem-card-meta">
                           <span className="badge" data-level={levelName.toLowerCase()}>{levelName}</span>
-                          <span className="muted catalog-topic">{nameOf(data.topics, r.topic_id)}</span>
+                          <span className="muted catalog-topic topic-tag">
+                            <span className="dot" data-tone={topicTone.get(r.topic_id)} />
+                            {nameOf(data.topics, r.topic_id)}
+                          </span>
                           {r.has_video && <span className="muted catalog-topic" title="Has a video">▶ video</span>}
                         </span>
                       </span>
