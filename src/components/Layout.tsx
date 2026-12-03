@@ -1,9 +1,13 @@
-import type { ReactNode } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { Link, NavLink } from 'react-router-dom'
 import { useAuth } from '../auth/AuthProvider'
+import { applyTheme, currentTheme, saveTheme, type Theme } from '../lib/theme'
 
 export default function Layout({ children }: { children: ReactNode }) {
   const { session, profile } = useAuth()
+  const [theme, setTheme] = useState<Theme>(currentTheme)
+  useEffect(() => applyTheme(theme), [theme])
+  const other: Theme = theme === 'dark' ? 'light' : 'dark'
   return (
     <>
       <header className="site-header">
@@ -20,6 +24,18 @@ export default function Layout({ children }: { children: ReactNode }) {
             ) : (
               !session && <NavLink to="/login">Sign in</NavLink>
             )}
+            <button
+              type="button"
+              className="theme-toggle"
+              aria-label={`Switch to ${other} theme`}
+              title={`Switch to ${other} theme`}
+              onClick={() => {
+                saveTheme(other)
+                setTheme(other)
+              }}
+            >
+              <span aria-hidden="true">{theme === 'dark' ? '☀' : '☾'}</span>
+            </button>
           </nav>
         </div>
       </header>

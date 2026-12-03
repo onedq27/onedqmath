@@ -6,6 +6,7 @@ import {
   listUsers,
   loadResults,
   saveProblem,
+  setProblemFlag,
   videoLinkProblem,
   type ProblemForm,
 } from './adminApi'
@@ -156,6 +157,20 @@ describe('helpers', () => {
     expect(explainError({ code: '23505', message: 'problems_number_key' }, { number: 4 }).message).toBe(
       'Problem number 4 is already used.',
     )
+  })
+})
+
+describe('setProblemFlag', () => {
+  beforeEach(() => resetFake())
+
+  it('updates only the one flag', async () => {
+    await setProblemFlag(5, 'is_free', true)
+    expect(calls.filter((c) => c.op === 'update').map((c) => [c.table, c.args[0]])).toEqual([['problems', { is_free: true }]])
+  })
+
+  it('explains why a problem in an open test cannot be published', async () => {
+    results['problems.update'] = { error: { message: 'problem_in_open_test' } }
+    await expect(setProblemFlag(5, 'is_published', true)).rejects.toThrow('not closed yet')
   })
 })
 

@@ -113,6 +113,16 @@ export async function listProblems(): Promise<ProblemRow[]> {
   }))
 }
 
+/** Turns "published" or "free" on or off for one problem, straight from the list. */
+export async function setProblemFlag(
+  id: number,
+  flag: 'is_published' | 'is_free',
+  value: boolean,
+): Promise<void> {
+  const { error } = await supabase.from('problems').update({ [flag]: value }).eq('id', id)
+  check(error)
+}
+
 export async function nextProblemNumber(): Promise<number> {
   const { data, error } = await supabase
     .from('problems')
