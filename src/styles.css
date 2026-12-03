@@ -751,3 +751,11 @@ fieldset.card > legend { padding: 0 0.5rem; font-size: 1.2rem; font-weight: 700;
   .site-header-inner, .site-footer, .page.home { max-width: 1400px; }
   .catalog-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
+
+/* ---- phones: greeting first, then tests, then the problems ---- */
+@media (max-width: 859px) {
+  .home { gap: 1rem; }
+  .home-main { display: contents; }
+  .home-main > .hero { order: -2; }
+  .tests-side { order: -1; }
+}
