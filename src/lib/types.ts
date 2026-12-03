@@ -20,6 +20,7 @@ export interface CatalogRow {
   is_free: boolean
   has_video: boolean
   solved: boolean
+  image_path: string | null
 }
 
 export interface Choice {

@@ -67,7 +67,7 @@ insert into public.problem_secrets (problem_id, numeric_answer, solution) values
 
 -- ---- privileges -------------------------------------------------------------
 select is(pg_get_function_result('public.catalog()'::regprocedure),
-  'TABLE(number integer, title text, level_id smallint, topic_id smallint, is_free boolean, has_video boolean, solved boolean)',
+  'TABLE(number integer, title text, level_id smallint, topic_id smallint, is_free boolean, has_video boolean, solved boolean, image_path text)',
   'catalog returns only the listed columns (no statement, no answer)');
 select ok(not has_function_privilege('anon', 'public.grade(bigint, text)', 'execute')
       and not has_function_privilege('authenticated', 'public.grade(bigint, text)', 'execute')

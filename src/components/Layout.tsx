@@ -41,7 +41,8 @@ export default function Layout({ children }: { children: ReactNode }) {
       </header>
       <main>{children}</main>
       <footer className="site-footer">
-        <Link to="/privacy">Privacy</Link>
+        <span>onedq math</span>
+        <a href="https://www.youtube.com/@onedqonedq" target="_blank" rel="noopener noreferrer">Watch the videos on YouTube ↗</a>
       </footer>
     </>
   )

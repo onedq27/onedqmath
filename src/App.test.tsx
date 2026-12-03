@@ -14,7 +14,6 @@ vi.mock('./pages/Tests', () => ({ default: () => <p>TestsPage</p> }))
 vi.mock('./pages/TestPage', () => ({ default: () => <p>TestPageX</p> }))
 vi.mock('./pages/Leaderboard', () => ({ default: () => <p>LeaderboardPage</p> }))
 vi.mock('./pages/Account', () => ({ default: () => <p>AccountPage</p> }))
-vi.mock('./pages/Privacy', () => ({ default: () => <p>PrivacyPage</p> }))
 vi.mock('./pages/admin/AdminApp', () => ({ default: () => <p>AdminPage</p> }))
 
 import { AppRoutes } from './App'
@@ -56,20 +55,6 @@ describe('AppRoutes gate', () => {
     setAuth({})
     renderAt('/tests')
     expect(screen.getByText('NicknameScreen')).toBeInTheDocument()
-  })
-
-  it('keeps /privacy reachable in both cases and while loading', () => {
-    setAuth({ profileError: true })
-    const first = renderAt('/privacy')
-    expect(screen.getByText('PrivacyPage')).toBeInTheDocument()
-    first.unmount()
-    setAuth({})
-    const second = renderAt('/privacy')
-    expect(screen.getByText('PrivacyPage')).toBeInTheDocument()
-    second.unmount()
-    setAuth({ loading: true, session: null })
-    renderAt('/privacy')
-    expect(screen.getByText('PrivacyPage')).toBeInTheDocument()
   })
 })
 

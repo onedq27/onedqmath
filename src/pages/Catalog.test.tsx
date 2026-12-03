@@ -4,7 +4,11 @@ import { MemoryRouter } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import Catalog from './Catalog'
 
-const api = vi.hoisted(() => ({ catalog: vi.fn(), activeTests: vi.fn() }))
+const api = vi.hoisted(() => ({
+  catalog: vi.fn(),
+  activeTests: vi.fn(),
+  figureUrl: (path: string | null) => (path ? `https://x.test/${path}` : null),
+}))
 vi.mock('../lib/api', () => api)
 const tax = vi.hoisted(() => ({ fetchLevels: vi.fn(), fetchTopics: vi.fn() }))
 vi.mock('../lib/taxonomy', () => tax)
@@ -75,5 +79,15 @@ describe('Catalog', () => {
     renderPage()
     expect(await screen.findByRole('link', { name: /Weekly.*Continue/ })).toHaveAttribute('href', '/t/7')
     expect(screen.getByRole('link', { name: 'All tests and results' })).toHaveAttribute('href', '/tests')
+  })
+
+  it('greets a guest with a sign-up button and filters by search', async () => {
+    auth.value = { loading: false, session: null, profile: null }
+    renderPage()
+    await screen.findByRole('link', { name: /Free one/ })
+    expect(screen.getByRole('link', { name: 'Create free account' })).toHaveAttribute('href', '/login?mode=signup')
+    await userEvent.type(screen.getByLabelText('Search problems'), 'locked')
+    expect(screen.queryByRole('link', { name: /Free one/ })).toBeNull()
+    expect(screen.getByRole('link', { name: /Locked two/ })).toBeInTheDocument()
   })
 })

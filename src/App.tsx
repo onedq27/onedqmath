@@ -12,7 +12,6 @@ import Tests from './pages/Tests'
 import TestPage from './pages/TestPage'
 import Leaderboard from './pages/Leaderboard'
 import Account from './pages/Account'
-import Privacy from './pages/Privacy'
 import AdminApp from './pages/admin/AdminApp'
 import NotFound from './pages/NotFound'
 
@@ -30,7 +29,6 @@ export function AppRoutes() {
   if (loading) {
     return (
       <Routes>
-        <Route path="/privacy" element={<Privacy />} />
         <Route path="*" element={<p className="page muted">Loading...</p>} />
       </Routes>
     )
@@ -38,7 +36,6 @@ export function AppRoutes() {
   const needsGate = session && !profile
   return (
     <Routes>
-      <Route path="/privacy" element={<Privacy />} />
       {needsGate ? (
         <Route
           path="*"
