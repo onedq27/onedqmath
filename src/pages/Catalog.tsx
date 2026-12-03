@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useAuth } from '../auth/AuthProvider'
+import Dropdown from '../components/Dropdown'
 import MathText from '../components/MathText'
 import TestsSidebar from '../components/TestsSidebar'
 import { catalog, figureUrl } from '../lib/api'
@@ -17,31 +18,6 @@ function nameOf(items: TaxonomyItem[], id: number) {
   return items.find((i) => i.id === id)?.name ?? ''
 }
 
-interface FilterSelectProps {
-  label: string
-  allLabel: string
-  items: TaxonomyItem[]
-  value: string
-  onChange: (value: string) => void
-}
-
-/** A compact pill-shaped dropdown; it lights up while a filter is on. */
-function FilterSelect({ label, allLabel, items, value, onChange }: FilterSelectProps) {
-  return (
-    <select
-      className={`pill-select${value ? ' active' : ''}`}
-      aria-label={label}
-      value={value}
-      onChange={(e) => onChange(e.target.value)}
-    >
-      <option value="">{allLabel}</option>
-      {items.map((i) => (
-        <option key={i.id} value={i.id}>{i.name}</option>
-      ))}
-    </select>
-  )
-}
-
 export default function Catalog() {
   const { session, profile } = useAuth()
   const [data, setData] = useState<Data | null>(null)
@@ -49,6 +25,7 @@ export default function Catalog() {
   const [level, setLevel] = useState('')
   const [topic, setTopic] = useState('')
   const [query, setQuery] = useState('')
+  const [status, setStatus] = useState('')
 
   useEffect(() => {
     let cancelled = false
@@ -69,6 +46,7 @@ export default function Catalog() {
     (r) =>
       (!level || r.level_id === Number(level)) &&
       (!topic || r.topic_id === Number(topic)) &&
+      (!session || !status || (status === 'solved') === r.solved) &&
       (!q || r.title.toLowerCase().includes(q) || String(r.number) === q),
   )
   const total = data?.rows.length ?? 0
@@ -123,9 +101,34 @@ export default function Catalog() {
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
               />
-              <FilterSelect label="Level" allLabel="All levels" items={data.levels} value={level} onChange={setLevel} />
-              <FilterSelect label="Topic" allLabel="All topics" items={data.topics} value={topic} onChange={setTopic} />
-              {(level || topic || query) && (
+              <Dropdown
+                label="Level"
+                value={level}
+                onChange={setLevel}
+                options={[
+                  { value: '', label: 'All' },
+                  ...data.levels.map((l) => ({ value: String(l.id), label: l.name, tone: l.name.toLowerCase() })),
+                ]}
+              />
+              <Dropdown
+                label="Topic"
+                value={topic}
+                onChange={setTopic}
+                options={[{ value: '', label: 'All' }, ...data.topics.map((t) => ({ value: String(t.id), label: t.name }))]}
+              />
+              {session && (
+                <Dropdown
+                  label="Status"
+                  value={status}
+                  onChange={setStatus}
+                  options={[
+                    { value: '', label: 'All' },
+                    { value: 'solved', label: 'Solved', tone: 'ok' },
+                    { value: 'unsolved', label: 'Not solved', tone: 'muted' },
+                  ]}
+                />
+              )}
+              {(level || topic || query || (session && status)) && (
                 <button
                   type="button"
                   className="edit-link"
@@ -133,6 +136,7 @@ export default function Catalog() {
                     setLevel('')
                     setTopic('')
                     setQuery('')
+                    setStatus('')
                   }}
                 >
                   Clear

@@ -58,7 +58,9 @@ describe('Catalog', () => {
     auth.value = { loading: false, session: null, profile: null }
     renderPage()
     await screen.findByRole('link', { name: /Free one/ })
-    await userEvent.selectOptions(screen.getByLabelText('Level'), 'Hard')
+    await userEvent.click(screen.getByRole('button', { name: 'Level: All' }))
+    await userEvent.click(screen.getByRole('option', { name: 'Hard' }))
+    expect(screen.getByRole('button', { name: 'Level: Hard' })).toBeInTheDocument()
     expect(screen.queryByRole('link', { name: /Free one/ })).toBeNull()
     expect(screen.getByRole('link', { name: /Locked two/ })).toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: 'Clear' }))
@@ -88,5 +90,26 @@ describe('Catalog', () => {
     await userEvent.type(screen.getByLabelText('Search problems'), 'locked')
     expect(screen.queryByRole('link', { name: /Free one/ })).toBeNull()
     expect(screen.getByRole('link', { name: /Locked two/ })).toBeInTheDocument()
+  })
+
+  it('filters by solved and not solved for a signed-in user only', async () => {
+    auth.value = { loading: false, session: null, profile: null }
+    const guest = renderPage()
+    await screen.findByRole('link', { name: /Free one/ })
+    expect(screen.queryByRole('button', { name: /^Status/ })).toBeNull()
+    guest.unmount()
+
+    auth.value = { loading: false, session: { user: { id: 'u' } }, profile: { nickname: 'n', isAdmin: false } }
+    api.catalog.mockResolvedValue([{ ...rows[0], solved: true }, rows[1]])
+    renderPage()
+    await screen.findByRole('link', { name: /Free one/ })
+    await userEvent.click(screen.getByRole('button', { name: 'Status: All' }))
+    await userEvent.click(screen.getByRole('option', { name: 'Not solved' }))
+    expect(screen.queryByRole('link', { name: /Free one/ })).toBeNull()
+    expect(screen.getByRole('link', { name: /Locked two/ })).toBeInTheDocument()
+    await userEvent.keyboard('{ArrowDown}{ArrowUp}{Enter}')
+    expect(screen.getByRole('button', { name: 'Status: Solved' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: /Free one/ })).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: /Locked two/ })).toBeNull()
   })
 })
