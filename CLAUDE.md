@@ -1,14 +1,28 @@
 # onedqmath — the website for the onedq channel
 
-Created on 2026-12-03 at the user's request, as an empty project; nothing is decided yet beyond the idea. Talk to the user in Georgian.
+Created on 2026-12-03 at the user's request. Talk to the user in Georgian.
 
 ## The idea (the user's words, 2026-12-03)
 
 A site with problems and tests based on the problems of the YouTube Shorts channel onedq (https://www.youtube.com/@onedqonedq). A link from YouTube brings the viewer here to fill a test in. "First the project, details later."
 
-## Not decided — ask, do not assume
+## Decisions (2026-12-03)
 
-Stack, hosting, domain, site language (the videos are in English for a global audience), whether answers are stored or accounts exist, design, how a video maps to a page.
+- Stack: Vite + React + TypeScript static site, hash routes, Vite `base` `/onedqmath/`. Backend: Supabase (project `onedqmath`, ref `dqhmagkproblxculxryy`, eu-central-1). Site copy is English.
+- Hosting: GitHub Pages from the public repository `onedq27/onedqmath`, at https://onedq27.github.io/onedqmath/. The Supabase URL and anon key are repository variables (`VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`); no other keys exist anywhere.
+- Accounts: email + password and Google sign-in; answers and attempts are stored. Admin = `profiles.is_admin`. Owner's setup steps: `docs/setup.md` (Georgian).
+- Design: `docs/superpowers/specs/2026-12-03-onedq-site-design.md`. Plan: `docs/superpowers/plans/2026-12-03-onedq-site.md`.
+
+## Commands
+
+- `npm run dev`, `npm test`, `npm run build` — site.
+- `npm run db:start`, `npm run db:reset`, `npm run db:test` — local Supabase (needs Docker).
+- Deploy the site: push to `main` (`.github/workflows/deploy.yml`). Deploy the schema: `npx supabase db push --include-all` (migrations 0001–0004 were written out of order). `keepalive.yml` pings the database daily.
+
+## Rules
+
+- Correct answers, wrong choices and solutions never enter git (the repository is public). `import/` is ignored; the import tools live in `tools/importer/`.
+- Non-admin clients reach data only through database functions (`security definer`), never through table `select`.
 
 ## The sibling project
 

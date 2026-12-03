@@ -1,3 +1,8 @@
-.DS_Store
-node_modules/
-.env
+.idea/
+.superpowers/
+node_modules
+dist
+.env*
+!.env.example
+import/
+supabase/.temp
