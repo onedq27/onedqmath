@@ -1,5 +1,6 @@
 import { supabase } from './supabase'
 import type {
+  ActiveTest,
   ApiErrorCode,
   Attempt,
   CatalogRow,
@@ -54,6 +55,8 @@ export const checkAnswer = (number: number, answer: string) =>
 export const getSolution = (number: number) => call<Solution>('get_solution', { p_number: number })
 
 export const listTests = () => call<TestSummary[]>('list_tests')
+
+export const activeTests = () => call<ActiveTest[]>('active_tests')
 
 export const startTest = async (testId: number): Promise<void> => {
   await call('start_test', { p_test_id: testId })

@@ -60,6 +60,15 @@ export interface TestSummary {
   my_state: MyState
 }
 
+/** An open test on the home page. my_state is null for a guest. */
+export interface ActiveTest {
+  id: number
+  title: string
+  duration_minutes: number
+  problem_count: number
+  my_state: MyState | null
+}
+
 export interface AttemptProblem {
   problem_id: number
   position: number

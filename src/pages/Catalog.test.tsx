@@ -4,7 +4,7 @@ import { MemoryRouter } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import Catalog from './Catalog'
 
-const api = vi.hoisted(() => ({ catalog: vi.fn() }))
+const api = vi.hoisted(() => ({ catalog: vi.fn(), activeTests: vi.fn() }))
 vi.mock('../lib/api', () => api)
 const tax = vi.hoisted(() => ({ fetchLevels: vi.fn(), fetchTopics: vi.fn() }))
 vi.mock('../lib/taxonomy', () => tax)
@@ -19,6 +19,7 @@ const rows = [
 beforeEach(() => {
   vi.resetAllMocks()
   api.catalog.mockResolvedValue(rows)
+  api.activeTests.mockResolvedValue([])
   tax.fetchLevels.mockResolvedValue([
     { id: 1, name: 'Easy', sort_order: 1 },
     { id: 2, name: 'Hard', sort_order: 2 },
@@ -59,5 +60,20 @@ describe('Catalog', () => {
     expect(screen.getByRole('link', { name: /Locked two/ })).toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: 'All levels' }))
     expect(screen.getByRole('link', { name: /Free one/ })).toBeInTheDocument()
+  })
+
+  it('shows the open tests beside the list and sends a guest to sign up', async () => {
+    auth.value = { loading: false, session: null, profile: null }
+    api.activeTests.mockResolvedValue([{ id: 7, title: 'Weekly', duration_minutes: 10, problem_count: 5, my_state: null }])
+    renderPage()
+    expect(await screen.findByRole('link', { name: /Weekly/ })).toHaveAttribute('href', '/login?mode=signup&next=/t/7')
+  })
+
+  it('links a signed-in user straight to the test', async () => {
+    auth.value = { loading: false, session: { user: { id: 'u' } }, profile: { nickname: 'n', isAdmin: false } }
+    api.activeTests.mockResolvedValue([{ id: 7, title: 'Weekly', duration_minutes: 10, problem_count: 5, my_state: 'in_progress' }])
+    renderPage()
+    expect(await screen.findByRole('link', { name: /Weekly.*Continue/ })).toHaveAttribute('href', '/t/7')
+    expect(screen.getByRole('link', { name: 'All tests and results' })).toHaveAttribute('href', '/tests')
   })
 })

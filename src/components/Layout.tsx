@@ -18,8 +18,6 @@ export default function Layout({ children }: { children: ReactNode }) {
             <span className="brand-mark" style={{ WebkitMaskImage: logo, maskImage: logo }} />
           </Link>
           <nav className="nav" aria-label="Main">
-            <NavLink to="/" end>Problems</NavLink>
-            <NavLink to="/tests">Tests</NavLink>
             {profile?.isAdmin && <NavLink to="/admin">Admin</NavLink>}
             {profile ? (
               <NavLink to="/account">{profile.nickname}</NavLink>

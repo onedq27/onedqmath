@@ -74,8 +74,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   }, [userId, loadProfile])
 
+  // Asks the auth client who is signed in, so a caller that got this function before
+  // signing up (the login page) still refreshes the new user's profile.
   const refreshProfile = useCallback(async () => {
-    if (userId) await loadProfile(userId)
+    const { data } = await supabase.auth.getSession()
+    const id = data.session?.user.id ?? userId
+    if (id) await loadProfile(id)
   }, [userId, loadProfile])
 
   const current = userId && loaded?.userId === userId ? loaded : null

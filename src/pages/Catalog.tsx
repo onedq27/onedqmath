@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useAuth } from '../auth/AuthProvider'
 import MathText from '../components/MathText'
+import TestsSidebar from '../components/TestsSidebar'
 import { catalog } from '../lib/api'
 import { fetchLevels, fetchTopics, type TaxonomyItem } from '../lib/taxonomy'
 import type { CatalogRow } from '../lib/types'
@@ -74,7 +75,8 @@ export default function Catalog() {
   const solvedCount = data?.rows.filter((r) => r.solved).length ?? 0
 
   return (
-    <div className="page stack">
+    <div className="page home">
+    <div className="stack home-main">
       {failed && <p className="error">Something went wrong. Try again.</p>}
       {!failed && !data && <p className="muted">Loading...</p>}
       {data && (
@@ -117,6 +119,8 @@ export default function Catalog() {
           </ul>
         </>
       )}
+    </div>
+    <TestsSidebar />
     </div>
   )
 }

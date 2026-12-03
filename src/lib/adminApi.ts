@@ -44,6 +44,9 @@ export function explainError(error: DbError, context?: { number?: number }): Adm
   if (text.includes('test_not_draft')) {
     return new AdminError('The problems of a test can only be changed while the test is a draft.')
   }
+  if (text.includes('too_many_active_tests')) {
+    return new AdminError('Four tests are already open. Switch one off or close it first.')
+  }
   if (text.includes('test_status_invalid')) {
     return new AdminError('A test can only move from draft to published, and from published to closed.')
   }
@@ -397,13 +400,15 @@ export interface TestRow {
   description: string
   duration_minutes: number
   status: TestStatus
+  /** Off: hidden from users and cannot be started. */
+  is_active: boolean
   problemCount: number
 }
 
 export async function listAdminTests(): Promise<TestRow[]> {
   const [t, tp] = await Promise.all([
     fetchAll<Omit<TestRow, 'problemCount'>>((a, b) =>
-      supabase.from('tests').select('id,title,description,duration_minutes,status').order('id', { ascending: false }).range(a, b),
+      supabase.from('tests').select('id,title,description,duration_minutes,status,is_active').order('id', { ascending: false }).range(a, b),
     ),
     fetchAll<{ test_id: number }>((a, b) =>
       supabase.from('test_problems').select('test_id').order('test_id').order('problem_id').range(a, b),
@@ -505,6 +510,12 @@ export async function saveTest(form: TestForm, existingId: number | null): Promi
 
 export async function setTestStatus(id: number, status: 'published' | 'closed'): Promise<void> {
   const { error } = await supabase.from('tests').update({ status }).eq('id', id)
+  check(error)
+}
+
+/** Switches a test on or off. Off: users do not see it and cannot start it. */
+export async function setTestActive(id: number, active: boolean): Promise<void> {
+  const { error } = await supabase.from('tests').update({ is_active: active }).eq('id', id)
   check(error)
 }
 
