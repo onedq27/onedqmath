@@ -1,6 +1,6 @@
 // Loads import/curated.json and import/out/figures/NNN.png into Supabase as draft problems.
 //
-//   SUPABASE_URL=... SUPABASE_ANON_KEY=... ADMIN_EMAIL=... ADMIN_PASSWORD=... node tools/importer/load.mjs [--dry-run] [--force]
+//   SUPABASE_URL=... SUPABASE_ANON_KEY=... ADMIN_EMAIL=... ADMIN_PASSWORD=... node tools/importer/load.mjs [--dry-run] [--force] [--only=23,24]
 //
 // Signs in as the admin (no service-role key). For each problem: problems (by number),
 // problem_secrets, then the choices. New problems start unpublished and not free; on a
@@ -29,6 +29,9 @@ const FIGURES = join(ROOT, 'import', 'out', 'figures')
 const BUCKET = 'figures'
 const DRY_RUN = process.argv.includes('--dry-run')
 const FORCE = process.argv.includes('--force')
+// --only=23,24,101 loads just these numbers and leaves every other problem untouched.
+const ONLY_ARG = process.argv.find((a) => a.startsWith('--only='))
+const ONLY = ONLY_ARG ? new Set(ONLY_ARG.slice(7).split(',').map(Number)) : null
 
 function fail(message) {
   console.error(`Error: ${message}`)
@@ -96,7 +99,8 @@ async function main() {
   const levels = new Map(lv.data.map((r) => [r.name, r.id]))
   const topics = new Map(tp.data.map((r) => [r.name, r.id]))
 
-  const problems = validate(curated, levels, topics)
+  const problems = validate(curated, levels, topics).filter((p) => !ONLY || ONLY.has(p.number))
+  if (ONLY && problems.length !== ONLY.size) fail(`--only names a number that is not in ${CURATED}`)
   const figures = new Map()
   for (const p of problems) {
     if (!p.use_figure) continue
