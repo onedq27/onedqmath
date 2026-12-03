@@ -59,11 +59,14 @@ export default function Problem() {
   if (load.state === 'error') return <div className="page"><p className="error">{GENERIC}</p></div>
   if (load.state === 'login_required') {
     return (
-      <div className="page stack">
+      <div className="page stack problem-page">
         <Link to="/" className="back-link">← All problems</Link>
-        <h1>Problem {number}</h1>
-        <p>Sign up to see this problem. It is free.</p>
-        <Link to={`/login?mode=signup&next=/p/${number}`} className="btn btn-primary">Sign up to continue</Link>
+        <div className="card stack locked-card">
+          <span className="locked-icon" aria-hidden="true">🔒</span>
+          <h1>Problem {number}</h1>
+          <p className="muted">Sign up to see this problem. It is free.</p>
+          <Link to={`/login?mode=signup&next=/p/${number}`} className="btn btn-primary btn-lg">Sign up to continue</Link>
+        </div>
       </div>
     )
   }
@@ -101,89 +104,104 @@ export default function Problem() {
   }
 
   return (
-    <div className="page stack">
+    <div className="page stack problem-page">
       <Link to="/" className="back-link">← All problems</Link>
-      <div className="row">
+      <div className="problem-head">
+        <span className={`catalog-num${solved ? ' done' : ''}`}>{problem.number}</span>
         <h1><MathText text={problem.title} /></h1>
-        {solved && <span className="badge">Solved</span>}
+        {solved && <span className="badge" data-status="published">Solved</span>}
       </div>
-      {img && <img src={img} alt={problem.title} loading="lazy" className="problem-figure" />}
-      <p className="problem-statement"><MathText text={problem.statement} /></p>
 
-      <div className="stack">
-        {isChoice ? (
-          problem.choices.map((c) => (
-            <button
-              key={c.id}
-              type="button"
-              className={`choice${choiceId === c.id ? ` selected${mark}` : ''}`}
-              aria-pressed={choiceId === c.id}
-              onClick={() => {
-                setChoiceId(c.id)
-                setResult(null)
-              }}
-            >
-              <MathText text={c.text} />
-            </button>
-          ))
-        ) : (
-          <div className="field">
-            <label htmlFor="answer">Your answer</label>
-            <input
-              id="answer"
-              className={`input${mark}`}
-              type="text"
-              inputMode="decimal"
-              autoComplete="off"
-              value={answer}
-              onChange={(e) => {
-                setAnswer(e.target.value)
-                setResult(null)
-              }}
-            />
+      <div className={`problem-layout${img ? ' with-figure' : ''}`}>
+        {img && (
+          <div className="problem-figure-wrap">
+            <img src={img} alt={problem.title} loading="lazy" className="problem-figure" />
           </div>
         )}
-        <div className="row">
-          <button
-            type="button"
-            className="btn btn-primary"
-            disabled={value.trim() === '' || checking}
-            onClick={check}
+        <div className="stack">
+          <p className="problem-statement"><MathText text={problem.statement} /></p>
+
+          <form
+            className="card stack answer-card"
+            onSubmit={(e) => {
+              e.preventDefault()
+              if (value.trim() !== '' && !checking) void check()
+            }}
           >
-            Check
-          </button>
-          {problem.video_url && (
-            <a className="btn" href={problem.video_url} target="_blank" rel="noopener noreferrer">
-              Watch the video
-            </a>
+            {isChoice ? (
+              <>
+                <p className="section-label">Choose one</p>
+                {problem.choices.map((c, i) => (
+                  <button
+                    key={c.id}
+                    type="button"
+                    className={`choice${choiceId === c.id ? ` selected${mark}` : ''}`}
+                    aria-pressed={choiceId === c.id}
+                    onClick={() => {
+                      setChoiceId(c.id)
+                      setResult(null)
+                    }}
+                  >
+                    <span className="choice-letter" aria-hidden="true">{String.fromCharCode(65 + i)}</span>
+                    <MathText text={c.text} />
+                  </button>
+                ))}
+              </>
+            ) : (
+              <div className="field">
+                <label htmlFor="answer" className="section-label">Your answer</label>
+                <input
+                  id="answer"
+                  className={`input${mark}`}
+                  type="text"
+                  inputMode="decimal"
+                  autoComplete="off"
+                  placeholder="Type a number"
+                  value={answer}
+                  onChange={(e) => {
+                    setAnswer(e.target.value)
+                    setResult(null)
+                  }}
+                />
+              </div>
+            )}
+            <div className="row">
+              <button type="submit" className="btn btn-primary btn-lg" disabled={value.trim() === '' || checking}>
+                Check
+              </button>
+              {problem.video_url && (
+                <a className="btn" href={problem.video_url} target="_blank" rel="noopener noreferrer">
+                  ▶ Watch the video
+                </a>
+              )}
+            </div>
+            <div role="status">
+              {result === 'correct' && <p className="result-banner ok">Correct</p>}
+              {result === 'wrong' && <p className="result-banner bad">Not quite, try again</p>}
+              {result === 'error' && <p className="error">{GENERIC}</p>}
+            </div>
+          </form>
+
+          {!session ? (
+            <Link to={`/login?mode=signup&next=/p/${number}`} className="btn btn-ghost">
+              Sign up to see the solution
+            </Link>
+          ) : (
+            !solution && (
+              <button type="button" className="btn btn-ghost" disabled={solutionLoading} onClick={showSolution}>
+                Show solution
+              </button>
+            )
+          )}
+          {solutionError && <p className="error">{GENERIC}</p>}
+          {solution && (
+            <div className="card stack solution">
+              <p className="section-label">Solution</p>
+              <p className="solution-answer">Answer: <strong><MathText text={solution.answer} /></strong></p>
+              {solution.solution && <p><MathText text={solution.solution} /></p>}
+            </div>
           )}
         </div>
-        <div role="status">
-          {result === 'correct' && <p className="result-banner ok">Correct</p>}
-          {result === 'wrong' && <p className="result-banner bad">Not quite, try again</p>}
-          {result === 'error' && <p className="error">{GENERIC}</p>}
-        </div>
-      </div>
-
-      <div className="stack">
-        {!session ? (
-          <Link to={`/login?mode=signup&next=/p/${number}`} className="btn btn-ghost">
-            Sign up to see the solution
-          </Link>
-        ) : (
-          !solution && (
-            <button type="button" className="btn btn-ghost" disabled={solutionLoading} onClick={showSolution}>
-              Show solution
-            </button>
-          )
-        )}
-        {solutionError && <p className="error">{GENERIC}</p>}
-        {solution && (
-          <div className="card stack solution">
-            <p>Answer: <strong><MathText text={solution.answer} /></strong></p>
-            {solution.solution && <p><MathText text={solution.solution} /></p>}
-          </div>
-        )}
       </div>
     </div>
   )

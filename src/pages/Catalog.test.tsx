@@ -58,11 +58,10 @@ describe('Catalog', () => {
     auth.value = { loading: false, session: null, profile: null }
     renderPage()
     await screen.findByRole('link', { name: /Free one/ })
-    await userEvent.click(screen.getByRole('button', { name: 'Hard' }))
-    expect(screen.getByRole('button', { name: 'Hard' })).toHaveAttribute('aria-pressed', 'true')
+    await userEvent.selectOptions(screen.getByLabelText('Level'), 'Hard')
     expect(screen.queryByRole('link', { name: /Free one/ })).toBeNull()
     expect(screen.getByRole('link', { name: /Locked two/ })).toBeInTheDocument()
-    await userEvent.click(screen.getByRole('button', { name: 'All levels' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Clear' }))
     expect(screen.getByRole('link', { name: /Free one/ })).toBeInTheDocument()
   })
 

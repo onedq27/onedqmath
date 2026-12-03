@@ -17,7 +17,7 @@ function nameOf(items: TaxonomyItem[], id: number) {
   return items.find((i) => i.id === id)?.name ?? ''
 }
 
-interface FilterChipsProps {
+interface FilterSelectProps {
   label: string
   allLabel: string
   items: TaxonomyItem[]
@@ -25,25 +25,20 @@ interface FilterChipsProps {
   onChange: (value: string) => void
 }
 
-function FilterChips({ label, allLabel, items, value, onChange }: FilterChipsProps) {
-  const options = [{ value: '', name: allLabel }, ...items.map((i) => ({ value: String(i.id), name: i.name }))]
+/** A compact pill-shaped dropdown; it lights up while a filter is on. */
+function FilterSelect({ label, allLabel, items, value, onChange }: FilterSelectProps) {
   return (
-    <div className="filter-group" role="group" aria-label={label}>
-      <span className="filter-label">{label}</span>
-      <div className="filter-chips">
-        {options.map((o) => (
-          <button
-            key={o.value}
-            type="button"
-            className={o.value === value ? 'chip active' : 'chip'}
-            aria-pressed={o.value === value}
-            onClick={() => onChange(o.value)}
-          >
-            {o.name}
-          </button>
-        ))}
-      </div>
-    </div>
+    <select
+      className={`pill-select${value ? ' active' : ''}`}
+      aria-label={label}
+      value={value}
+      onChange={(e) => onChange(e.target.value)}
+    >
+      <option value="">{allLabel}</option>
+      {items.map((i) => (
+        <option key={i.id} value={i.id}>{i.name}</option>
+      ))}
+    </select>
   )
 }
 
@@ -119,7 +114,7 @@ export default function Catalog() {
         {!failed && !data && <p className="muted">Loading...</p>}
         {data && (
           <>
-            <div className="filters">
+            <div className="toolbar">
               <input
                 className="input search"
                 type="search"
@@ -128,8 +123,21 @@ export default function Catalog() {
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
               />
-              <FilterChips label="Level" allLabel="All levels" items={data.levels} value={level} onChange={setLevel} />
-              <FilterChips label="Topic" allLabel="All topics" items={data.topics} value={topic} onChange={setTopic} />
+              <FilterSelect label="Level" allLabel="All levels" items={data.levels} value={level} onChange={setLevel} />
+              <FilterSelect label="Topic" allLabel="All topics" items={data.topics} value={topic} onChange={setTopic} />
+              {(level || topic || query) && (
+                <button
+                  type="button"
+                  className="edit-link"
+                  onClick={() => {
+                    setLevel('')
+                    setTopic('')
+                    setQuery('')
+                  }}
+                >
+                  Clear
+                </button>
+              )}
             </div>
             <p className="section-label">
               {visible?.length === total ? `${total} problems` : `${visible?.length ?? 0} of ${total} problems`}
