@@ -1,8 +1,9 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
-import { Navigate, useNavigate } from 'react-router-dom'
+import { Link, Navigate, useNavigate } from 'react-router-dom'
 import { useAuth } from '../auth/AuthProvider'
 import * as api from '../lib/api'
+import type { CatalogRow } from '../lib/types'
 import { nicknameMessage } from './Nickname'
 
 export default function Account() {
@@ -15,6 +16,18 @@ export default function Account() {
   const [confirming, setConfirming] = useState(false)
   const [typed, setTyped] = useState('')
   const [deleteError, setDeleteError] = useState<string | null>(null)
+  const [rows, setRows] = useState<CatalogRow[] | null>(null)
+  const userId = session?.user.id
+
+  // Progress is a nicety: if it cannot be loaded the card is simply not shown.
+  useEffect(() => {
+    if (!userId) return
+    let alive = true
+    api.catalog().then((r) => alive && setRows(r), () => undefined)
+    return () => {
+      alive = false
+    }
+  }, [userId])
 
   if (!session) return <Navigate to="/login?next=/account" replace />
   if (!profile) return null
@@ -59,19 +72,58 @@ export default function Account() {
     navigate('/')
   }
 
+  const email = session.user.email
+  const solved = rows?.filter((r) => r.solved).length ?? 0
+
   return (
-    <div className="page stack">
-      <h1>Account</h1>
+    <div className="page stack account">
+      <Link to="/" className="back-link">← All problems</Link>
+      <div className="card account-head">
+        <span className="avatar" aria-hidden="true">{profile.nickname.charAt(0).toUpperCase()}</span>
+        <div className="account-who">
+          <h1>{profile.nickname}</h1>
+          {email && <p className="muted">{email}</p>}
+        </div>
+        <button type="button" className="btn" onClick={() => void leave()}>Sign out</button>
+      </div>
+      {signOutError && <p className="error" role="alert">{signOutError}</p>}
+
+      {rows && rows.length > 0 && (
+        <div className="card stack">
+          <h2>Your progress</h2>
+          <div className="progress">
+            <div className="progress-text">
+              <span>Problems solved</span>
+              <span><strong>{solved}</strong> of {rows.length}</span>
+            </div>
+            <div className="progress-track" aria-hidden="true">
+              <div className="progress-fill" style={{ width: `${(solved / rows.length) * 100}%` }} />
+            </div>
+          </div>
+          <div className="row">
+            <Link to="/" className="btn btn-primary">{solved === rows.length ? 'Back to the problems' : 'Keep solving'}</Link>
+            <Link to="/tests" className="btn">My tests and results</Link>
+          </div>
+        </div>
+      )}
+
       <form className="card stack" onSubmit={(e) => void rename(e)}>
+        <h2>Nickname</h2>
         <label className="field">
-          Nickname
-          <input className="input" value={value} maxLength={20} onChange={(e) => {
+          <span className="hint">Shown on leaderboards. 3 to 20 letters, numbers or underscores.</span>
+          <input
+            className="input"
+            aria-label="Nickname"
+            value={value}
+            maxLength={20}
+            onChange={(e) => {
               setValue(e.target.value)
               setSaved(false)
-            }} />
+            }}
+          />
         </label>
         {error && <p className="error" role="alert">{error}</p>}
-        {saved && <p className="success">Saved.</p>}
+        {saved && <p className="result-banner ok">Saved.</p>}
         <div>
           <button
             type="submit"
@@ -82,52 +134,43 @@ export default function Account() {
           </button>
         </div>
       </form>
-      <div className="card stack">
-        <div>
-          <button type="button" className="btn" onClick={() => void leave()}>Sign out</button>
-        </div>
-        {signOutError && <p className="error" role="alert">{signOutError}</p>}
-      </div>
-      <div className="card stack">
-        <h2>Delete account</h2>
-        <p className="muted">This permanently removes your sign-in and takes you off the leaderboards. You cannot get the account back.</p>
-        {confirming ? (
-          <>
-            <label className="field">
-              Type your nickname ({profile.nickname}) to confirm
-              <input className="input" value={typed} onChange={(e) => setTyped(e.target.value)} />
-            </label>
-            {deleteError && <p className="error" role="alert">{deleteError}</p>}
-            <div className="row">
-              <button
-                type="button"
-                className="btn account-danger"
-                disabled={typed !== profile.nickname}
-                onClick={() => void remove()}
-              >
-                Delete my account
-              </button>
-              <button
-                type="button"
-                className="btn btn-ghost"
-                onClick={() => {
-                  setConfirming(false)
-                  setTyped('')
-                  setDeleteError(null)
-                }}
-              >
-                Cancel
-              </button>
-            </div>
-          </>
-        ) : (
-          <div>
-            <button type="button" className="btn account-danger" onClick={() => setConfirming(true)}>
-              Delete account
+
+      {confirming ? (
+        <div className="card stack account-delete">
+          <h2>Delete account</h2>
+          <p className="muted">This permanently removes your sign-in and takes you off the leaderboards. You cannot get the account back.</p>
+          <label className="field">
+            Type your nickname ({profile.nickname}) to confirm
+            <input className="input" value={typed} onChange={(e) => setTyped(e.target.value)} />
+          </label>
+          {deleteError && <p className="error" role="alert">{deleteError}</p>}
+          <div className="row">
+            <button
+              type="button"
+              className="btn account-danger"
+              disabled={typed !== profile.nickname}
+              onClick={() => void remove()}
+            >
+              Delete my account
+            </button>
+            <button
+              type="button"
+              className="btn btn-ghost"
+              onClick={() => {
+                setConfirming(false)
+                setTyped('')
+                setDeleteError(null)
+              }}
+            >
+              Cancel
             </button>
           </div>
-        )}
-      </div>
+        </div>
+      ) : (
+        <button type="button" className="link-danger" onClick={() => setConfirming(true)}>
+          Delete account
+        </button>
+      )}
     </div>
   )
 }

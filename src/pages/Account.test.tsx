@@ -8,6 +8,7 @@ vi.mock('../auth/AuthProvider', () => ({ useAuth: () => auth.value }))
 vi.mock('../lib/api', async (orig) => ({
   ...(await orig<typeof import('../lib/api')>()),
   setNickname: vi.fn(),
+  catalog: vi.fn(),
   deleteAccount: vi.fn(),
 }))
 
@@ -34,8 +35,12 @@ beforeEach(() => {
   refreshProfile.mockReset().mockResolvedValue(undefined)
   vi.mocked(api.setNickname).mockReset().mockResolvedValue(undefined)
   vi.mocked(api.deleteAccount).mockReset().mockResolvedValue(undefined)
+  vi.mocked(api.catalog).mockReset().mockResolvedValue([
+    { number: 1, title: 'a', level_id: 1, topic_id: 1, is_free: true, solved: true },
+    { number: 2, title: 'b', level_id: 1, topic_id: 1, is_free: false, solved: false },
+  ] as never)
   auth.value = {
-    session: { user: { id: 'u' } },
+    session: { user: { id: 'u', email: 'alice@example.test' } },
     profile: { nickname: 'Alice', isAdmin: false },
     signOut,
     refreshProfile,
@@ -89,5 +94,19 @@ describe('Account', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Delete my account' }))
     expect(await screen.findByText('HomePage')).toBeInTheDocument()
     expect(screen.queryByText(/Could not delete/)).not.toBeInTheDocument()
+  })
+
+  it('shows who is signed in and their progress', async () => {
+    renderAccount()
+    expect(screen.getByRole('heading', { name: 'Alice' })).toBeInTheDocument()
+    expect(screen.getByText('alice@example.test')).toBeInTheDocument()
+    expect(await screen.findByText('Problems solved')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'My tests and results' })).toHaveAttribute('href', '/tests')
+  })
+
+  it('signs out and goes home', async () => {
+    renderAccount()
+    await userEvent.click(screen.getByRole('button', { name: 'Sign out' }))
+    expect(await screen.findByText('HomePage')).toBeInTheDocument()
   })
 })

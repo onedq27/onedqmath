@@ -405,3 +405,21 @@ img { max-width: 100%; }
 .password-toggle:hover { background: var(--accent-soft); }
 .login .card { padding: 1.4rem; }
 .login .field label { font-size: 1rem; color: var(--text); }
+
+/* account */
+.account { max-width: 640px; }
+.account-head { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem; }
+.account-who { flex: 1 1 10rem; min-width: 0; }
+.account-who h1 { font-size: 1.5rem; overflow-wrap: anywhere; }
+.account-who p { overflow-wrap: anywhere; }
+.avatar {
+  flex: 0 0 auto; display: grid; place-items: center; width: 56px; height: 56px; border-radius: 50%;
+  font-size: 1.5rem; font-weight: 800; color: var(--on-accent);
+  background: linear-gradient(180deg, var(--btn-from), var(--btn-to)); box-shadow: 0 4px 14px var(--accent-glow);
+}
+.link-danger {
+  align-self: center; padding: 0.4rem 0.8rem; font: inherit; font-size: 0.9rem; color: var(--muted);
+  background: transparent; border: 0; border-radius: 8px; cursor: pointer; text-decoration: underline;
+}
+.link-danger:hover { color: var(--danger); }
+.account-delete { border-color: var(--danger-line); }
