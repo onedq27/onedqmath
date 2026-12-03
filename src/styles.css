@@ -121,6 +121,18 @@ img { max-width: 100%; }
 .result-bad { color: var(--danger); }
 
 /* Catalog and Problem pages */
+.filters { display: flex; flex-direction: column; gap: 0.6rem; }
+.filter-group { display: flex; align-items: center; gap: 0.75rem; }
+.filter-label { flex: 0 0 3.2rem; font-size: 0.8rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
+.filter-chips { display: flex; gap: 0.4rem; overflow-x: auto; padding: 2px; scrollbar-width: none; }
+.filter-chips::-webkit-scrollbar { display: none; }
+.chip {
+  flex: 0 0 auto; font: inherit; font-size: 0.9rem; padding: 0.35rem 0.85rem;
+  color: var(--text); background: var(--surface); border: 1px solid var(--border);
+  border-radius: 999px; cursor: pointer; white-space: nowrap;
+}
+.chip:hover { border-color: var(--accent); }
+.chip.active { background: var(--accent); border-color: var(--accent); color: #1a1300; font-weight: 600; }
 .catalog-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.5rem; }
 .catalog-row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.75rem; color: inherit; text-decoration: none; }
 .catalog-row:hover { border-color: var(--accent); }

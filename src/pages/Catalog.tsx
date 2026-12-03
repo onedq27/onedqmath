@@ -16,6 +16,36 @@ function nameOf(items: TaxonomyItem[], id: number) {
   return items.find((i) => i.id === id)?.name ?? ''
 }
 
+interface FilterChipsProps {
+  label: string
+  allLabel: string
+  items: TaxonomyItem[]
+  value: string
+  onChange: (value: string) => void
+}
+
+function FilterChips({ label, allLabel, items, value, onChange }: FilterChipsProps) {
+  const options = [{ value: '', name: allLabel }, ...items.map((i) => ({ value: String(i.id), name: i.name }))]
+  return (
+    <div className="filter-group" role="group" aria-label={label}>
+      <span className="filter-label">{label}</span>
+      <div className="filter-chips">
+        {options.map((o) => (
+          <button
+            key={o.value}
+            type="button"
+            className={o.value === value ? 'chip active' : 'chip'}
+            aria-pressed={o.value === value}
+            onClick={() => onChange(o.value)}
+          >
+            {o.name}
+          </button>
+        ))}
+      </div>
+    </div>
+  )
+}
+
 export default function Catalog() {
   const { session } = useAuth()
   const [data, setData] = useState<Data | null>(null)
@@ -43,30 +73,13 @@ export default function Catalog() {
 
   return (
     <div className="page stack">
-      <p>Problems from the onedq channel. Try them yourself.</p>
       {failed && <p className="error">Something went wrong. Try again.</p>}
       {!failed && !data && <p className="muted">Loading...</p>}
       {data && (
         <>
-          <div className="row">
-            <div className="field">
-              <label htmlFor="level-filter">Level</label>
-              <select id="level-filter" className="input" value={level} onChange={(e) => setLevel(e.target.value)}>
-                <option value="">All levels</option>
-                {data.levels.map((l) => (
-                  <option key={l.id} value={l.id}>{l.name}</option>
-                ))}
-              </select>
-            </div>
-            <div className="field">
-              <label htmlFor="topic-filter">Topic</label>
-              <select id="topic-filter" className="input" value={topic} onChange={(e) => setTopic(e.target.value)}>
-                <option value="">All topics</option>
-                {data.topics.map((t) => (
-                  <option key={t.id} value={t.id}>{t.name}</option>
-                ))}
-              </select>
-            </div>
+          <div className="filters">
+            <FilterChips label="Level" allLabel="All levels" items={data.levels} value={level} onChange={setLevel} />
+            <FilterChips label="Topic" allLabel="All topics" items={data.topics} value={topic} onChange={setTopic} />
           </div>
           {visible?.length === 0 && <p className="muted">No problems match these filters.</p>}
           <ul className="catalog-list">
