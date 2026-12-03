@@ -17,7 +17,7 @@ A site with problems and tests based on the problems of the YouTube Shorts chann
 
 - `npm run dev`, `npm test`, `npm run build` — site.
 - `npm run db:start`, `npm run db:reset`, `npm run db:test` — local Supabase (needs Docker).
-- Deploy the site: push to `main` (`.github/workflows/deploy.yml`). Deploy the schema: `npx supabase db push --include-all` (migrations 0001–0004 were written out of order). `keepalive.yml` pings the database daily.
+- Deploy the site: push to `main` (`.github/workflows/deploy.yml`). Deploy the schema: `npx supabase db push --remote --include-all` (migrations 0001–0004 were written out of order). `keepalive.yml` pings the database daily.
 
 ## Rules
 

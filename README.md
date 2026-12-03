@@ -28,4 +28,4 @@ The dev server runs at http://localhost:5173/onedqmath/.
 
 ## Deploy
 
-Pushing to `main` builds and publishes the site (`.github/workflows/deploy.yml`). `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` are repository variables. The schema is deployed with `npx supabase db push --include-all`. A daily workflow (`keepalive.yml`) keeps the free database from pausing. Owner setup steps are in `docs/setup.md`.
+Pushing to `main` builds and publishes the site (`.github/workflows/deploy.yml`). `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` are repository variables. The schema is deployed with `npx supabase db push --remote --include-all`. A daily workflow (`keepalive.yml`) keeps the free database from pausing. Owner setup steps are in `docs/setup.md`.
