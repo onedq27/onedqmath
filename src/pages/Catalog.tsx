@@ -71,6 +71,8 @@ export default function Catalog() {
     (r) => (!level || r.level_id === Number(level)) && (!topic || r.topic_id === Number(topic)),
   )
 
+  const solvedCount = data?.rows.filter((r) => r.solved).length ?? 0
+
   return (
     <div className="page stack">
       {failed && <p className="error">Something went wrong. Try again.</p>}
@@ -81,6 +83,17 @@ export default function Catalog() {
             <FilterChips label="Level" allLabel="All levels" items={data.levels} value={level} onChange={setLevel} />
             <FilterChips label="Topic" allLabel="All topics" items={data.topics} value={topic} onChange={setTopic} />
           </div>
+          {session && data.rows.length > 0 && (
+            <div className="progress">
+              <div className="progress-text">
+                <span>Your progress</span>
+                <span><strong>{solvedCount}</strong> of {data.rows.length} solved</span>
+              </div>
+              <div className="progress-track" aria-hidden="true">
+                <div className="progress-fill" style={{ width: `${(solvedCount / data.rows.length) * 100}%` }} />
+              </div>
+            </div>
+          )}
           {visible?.length === 0 && <p className="muted">No problems match these filters.</p>}
           <ul className="catalog-list">
             {visible?.map((r) => {
@@ -89,12 +102,12 @@ export default function Catalog() {
                 <li key={r.number}>
                   <Link
                     to={locked ? `/login?mode=signup&next=/p/${r.number}` : `/p/${r.number}`}
-                    className="card catalog-row"
+                    className={`card catalog-row${r.solved ? ' solved' : ''}${locked ? ' locked' : ''}`}
                   >
-                    <span className="muted">#{r.number}</span>
+                    <span className="catalog-num">{r.number}</span>
                     <span className="catalog-title"><MathText text={r.title} /></span>
-                    <span className="badge">{nameOf(data.levels, r.level_id)}</span>
-                    <span className="muted">{nameOf(data.topics, r.topic_id)}</span>
+                    <span className="badge" data-level={nameOf(data.levels, r.level_id).toLowerCase()}>{nameOf(data.levels, r.level_id)}</span>
+                    <span className="muted catalog-topic">{nameOf(data.topics, r.topic_id)}</span>
                     {locked && <span role="img" aria-label="Sign in required">🔒</span>}
                     {r.solved && <span className="success" role="img" aria-label="Solved">✓</span>}
                   </Link>

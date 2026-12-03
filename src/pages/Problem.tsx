@@ -72,6 +72,7 @@ export default function Problem() {
   const isChoice = problem.answer_type === 'choice'
   const value = isChoice ? (choiceId === null ? '' : String(choiceId)) : answer
   const img = figureUrl(problem.image_path)
+  const mark = result === 'correct' ? ' is-correct' : result === 'wrong' ? ' is-wrong' : ''
 
   async function check() {
     setChecking(true)
@@ -107,7 +108,7 @@ export default function Problem() {
         {solved && <span className="badge">Solved</span>}
       </div>
       {img && <img src={img} alt={problem.title} loading="lazy" className="problem-figure" />}
-      <p><MathText text={problem.statement} /></p>
+      <p className="problem-statement"><MathText text={problem.statement} /></p>
 
       <div className="stack">
         {isChoice ? (
@@ -115,9 +116,12 @@ export default function Problem() {
             <button
               key={c.id}
               type="button"
-              className={`choice${choiceId === c.id ? ' selected' : ''}`}
+              className={`choice${choiceId === c.id ? ` selected${mark}` : ''}`}
               aria-pressed={choiceId === c.id}
-              onClick={() => setChoiceId(c.id)}
+              onClick={() => {
+                setChoiceId(c.id)
+                setResult(null)
+              }}
             >
               <MathText text={c.text} />
             </button>
@@ -127,12 +131,15 @@ export default function Problem() {
             <label htmlFor="answer">Your answer</label>
             <input
               id="answer"
-              className="input"
+              className={`input${mark}`}
               type="text"
               inputMode="decimal"
               autoComplete="off"
               value={answer}
-              onChange={(e) => setAnswer(e.target.value)}
+              onChange={(e) => {
+                setAnswer(e.target.value)
+                setResult(null)
+              }}
             />
           </div>
         )}
@@ -152,8 +159,8 @@ export default function Problem() {
           )}
         </div>
         <div role="status">
-          {result === 'correct' && <p className="success">Correct</p>}
-          {result === 'wrong' && <p className="error">Not quite, try again</p>}
+          {result === 'correct' && <p className="result-banner ok">Correct</p>}
+          {result === 'wrong' && <p className="result-banner bad">Not quite, try again</p>}
           {result === 'error' && <p className="error">{GENERIC}</p>}
         </div>
       </div>
@@ -172,7 +179,7 @@ export default function Problem() {
         )}
         {solutionError && <p className="error">{GENERIC}</p>}
         {solution && (
-          <div className="card stack">
+          <div className="card stack solution">
             <p>Answer: <strong><MathText text={solution.answer} /></strong></p>
             {solution.solution && <p><MathText text={solution.solution} /></p>}
           </div>
