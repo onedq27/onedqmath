@@ -13,12 +13,13 @@ export default function Users() {
         <div style={{ overflowX: 'auto' }}>
           <table className="table">
             <thead>
-              <tr><th>Nickname</th><th>Joined</th><th>Problems solved</th><th>Tests taken</th></tr>
+              <tr><th>Nickname</th><th>Status</th><th>Joined</th><th>Problems solved</th><th>Tests taken</th></tr>
             </thead>
             <tbody>
               {users.data.map((u) => (
                 <tr key={u.id}>
                   <td>{u.nickname}</td>
+                  <td>{u.deletedAt ? <span className="muted">Deleted {new Date(u.deletedAt).toLocaleDateString()}</span> : 'Active'}</td>
                   <td>{u.joined ? new Date(u.joined).toLocaleDateString() : '-'}</td>
                   <td>{u.solved}</td>
                   <td>{u.testsTaken}</td>

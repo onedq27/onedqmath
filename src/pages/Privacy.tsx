@@ -12,7 +12,7 @@ export default function Privacy() {
       <h2>What is public</h2>
       <p>Your nickname is shown on test leaderboards. Your email address is never shown to other users.</p>
       <h2>Deleting your data</h2>
-      <p>You can delete your account at any time on the Account page. This removes your profile and your answers.</p>
+      <p>You can delete your account at any time on the Account page. This removes your sign-in and your email address, frees your nickname and takes you off the leaderboards. The site owner keeps a record of the nickname with its answers and test results.</p>
     </div>
   )
 }

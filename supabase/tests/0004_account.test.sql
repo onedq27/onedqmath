@@ -1,5 +1,5 @@
 begin;
-select plan(18);
+select plan(27);
 
 -- ---- helpers (copy these into every DB test file) --------------------------
 create function pg_temp.make_user(uid uuid, nick text, admin boolean default false)
@@ -79,10 +79,40 @@ values ('00000000-0000-0000-0000-0000000000c1', 9001, '1', false);
 select pg_temp.act_as('authenticated', '00000000-0000-0000-0000-0000000000c1');
 select public.delete_account();
 select pg_temp.act_as_postgres();
-select is((select count(*) from auth.users where id = '00000000-0000-0000-0000-0000000000c1')
-        + (select count(*) from public.profiles where id = '00000000-0000-0000-0000-0000000000c1')
-        + (select count(*) from public.attempts where user_id = '00000000-0000-0000-0000-0000000000c1'),
-  0::bigint, 'delete_account removes user, profile and attempts');
+select is((select count(*) from auth.users where id = '00000000-0000-0000-0000-0000000000c1'),
+  0::bigint, 'delete_account removes the auth user');
+select is((select nickname || ':' || (deleted_at is not null)::text || ':' || is_admin::text
+             from public.profiles where id = '00000000-0000-0000-0000-0000000000c1'),
+  'alice:true:false', 'delete_account keeps the profile, marked deleted');
+select is((select count(*) from public.attempts where user_id = '00000000-0000-0000-0000-0000000000c1'),
+  1::bigint, 'delete_account keeps the answers');
+
+-- a token issued before the deletion is a guest
+select pg_temp.act_as('authenticated', '00000000-0000-0000-0000-0000000000c1');
+select throws_ok($$select public.list_tests()$$, null, 'login_required', 'deleted account: list_tests → login_required');
+select throws_ok($$select public.set_nickname('alice_back')$$, null, 'login_required', 'deleted account cannot rename itself back');
+
+-- the nickname is free again
+select pg_temp.act_as('authenticated', '00000000-0000-0000-0000-0000000000c2');
+select lives_ok($$select public.set_nickname('Alice')$$, 'nickname of a deleted account can be taken');
+
+-- a deleted admin is no admin; a deleted account is off the leaderboard but its attempt stays
+select pg_temp.act_as_postgres();
+select pg_temp.make_user('00000000-0000-0000-0000-0000000000d1', 'gone_admin', true);
+insert into public.tests (id, title, duration_minutes) overriding system value values (9101, 'T', 10);
+update public.tests set status = 'published' where id = 9101;
+insert into public.test_attempts (test_id, user_id, started_at, deadline, submitted_at, score, duration_seconds)
+values (9101, '00000000-0000-0000-0000-0000000000d1', now() - interval '1 hour', now() - interval '50 minutes', now() - interval '55 minutes', 1, 300),
+       (9101, '00000000-0000-0000-0000-0000000000c2', now() - interval '1 hour', now() - interval '50 minutes', now() - interval '55 minutes', 0, 300);
+select pg_temp.act_as('authenticated', '00000000-0000-0000-0000-0000000000d1');
+select public.delete_account();
+select is(public.is_admin(), false, 'deleted admin is not an admin');
+select pg_temp.act_as('authenticated', '00000000-0000-0000-0000-0000000000c2');
+select is((select string_agg(rank || ':' || nickname, ',') from public.leaderboard(9101)), '1:Alice',
+  'leaderboard leaves deleted accounts out');
+select pg_temp.act_as('authenticated', '00000000-0000-0000-0000-0000000000a1');
+select is((select count(*) from public.test_attempts where test_id = 9101), 2::bigint, 'admin still sees the deleted account''s attempt');
+select is((select count(*) from public.profiles where deleted_at is not null), 2::bigint, 'admin sees deleted profiles');
 
 -- storage: figures bucket
 select pg_temp.act_as('authenticated', '00000000-0000-0000-0000-0000000000c2');

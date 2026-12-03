@@ -163,7 +163,7 @@ describe('paged reads', () => {
   beforeEach(() => resetFake())
 
   it('reads every page of a list (users, attempts, test attempts)', async () => {
-    results['profiles.select'] = { data: [{ id: 'u1', nickname: 'a', created_at: null }] }
+    results['profiles.select'] = { data: [{ id: 'u1', nickname: 'a', created_at: null, deleted_at: '2026-12-01T00:00:00Z' }] }
     results['attempts.select'] = {
       data: Array.from({ length: 1500 }, (_, i) => ({ user_id: 'u1', problem_id: i + 1 })),
     }
@@ -171,6 +171,7 @@ describe('paged reads', () => {
     const [u] = await listUsers()
     expect(u.solved).toBe(1500)
     expect(u.testsTaken).toBe(1200)
+    expect(u.deletedAt).toBe('2026-12-01T00:00:00Z')
   })
 
   it('lists unpublished problems in no other test, every page', async () => {

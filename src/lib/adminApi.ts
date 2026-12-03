@@ -517,11 +517,11 @@ export async function loadResults(testId: number): Promise<ResultsGrid> {
   const [t, tp, attempts] = await Promise.all([
     supabase.from('tests').select('title').eq('id', testId).single(),
     supabase.from('test_problems').select('problem_id,position,problems(number,title)').eq('test_id', testId).order('position'),
-    fetchAll<{ id: number; submitted_at: string | null; score: number | null; profiles: { nickname: string } | null }>(
+    fetchAll<{ id: number; submitted_at: string | null; score: number | null; profiles: { nickname: string; deleted_at: string | null } | null }>(
       (a, b) =>
         supabase
           .from('test_attempts')
-          .select('id,submitted_at,score,profiles(nickname)')
+          .select('id,submitted_at,score,profiles(nickname,deleted_at)')
           .eq('test_id', testId)
           .order('score', { ascending: false, nullsFirst: false })
           .order('id')
@@ -568,7 +568,7 @@ export async function loadResults(testId: number): Promise<ResultsGrid> {
       }
       return {
         attemptId: a.id,
-        nickname: a.profiles?.nickname ?? 'unknown',
+        nickname: (a.profiles?.nickname ?? 'unknown') + (a.profiles?.deleted_at ? ' (deleted)' : ''),
         running,
         score: running ? null : a.score,
         marks,
@@ -583,14 +583,16 @@ export interface UserRow {
   id: string
   nickname: string
   joined: string | null
+  /** when the account was deleted by its owner; null for a live account */
+  deletedAt: string | null
   solved: number
   testsTaken: number
 }
 
 export async function listUsers(): Promise<UserRow[]> {
   const [profiles, attempts, testAttempts] = await Promise.all([
-    fetchAll<{ id: string; nickname: string; created_at: string | null }>((a, b) =>
-      supabase.from('profiles').select('id,nickname,created_at').order('created_at', { ascending: false }).order('id').range(a, b),
+    fetchAll<{ id: string; nickname: string; created_at: string | null; deleted_at: string | null }>((a, b) =>
+      supabase.from('profiles').select('id,nickname,created_at,deleted_at').order('created_at', { ascending: false }).order('id').range(a, b),
     ),
     fetchAll<{ user_id: string; problem_id: number }>((a, b) =>
       supabase.from('attempts').select('user_id,problem_id').eq('is_correct', true).order('id').range(a, b),
@@ -608,6 +610,7 @@ export async function listUsers(): Promise<UserRow[]> {
     id: u.id,
     nickname: u.nickname,
     joined: u.created_at,
+    deletedAt: u.deleted_at,
     solved: solved.get(u.id)?.size ?? 0,
     testsTaken: taken.get(u.id) ?? 0,
   }))

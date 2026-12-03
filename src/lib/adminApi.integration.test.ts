@@ -284,7 +284,8 @@ describe.skipIf(!ENABLED)('adminApi against the local database', () => {
     await api.deleteAccount()
     throwaway = null
     await signInAdmin()
-    expect((await admin.listUsers()).some((u) => u.nickname === nick)).toBe(false)
+    // soft delete: the account stays in the admin list, marked deleted
+    expect((await admin.listUsers()).find((u) => u.nickname === nick)?.deletedAt).toBeTruthy()
     expect(await problemId(9101).catch(() => null)).toBeNull()
   })
 })

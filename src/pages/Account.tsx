@@ -90,7 +90,7 @@ export default function Account() {
       </div>
       <div className="card stack">
         <h2>Delete account</h2>
-        <p className="muted">This permanently removes your account and your results.</p>
+        <p className="muted">This permanently removes your sign-in and takes you off the leaderboards. You cannot get the account back.</p>
         {confirming ? (
           <>
             <label className="field">
