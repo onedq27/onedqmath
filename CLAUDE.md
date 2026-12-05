@@ -21,7 +21,7 @@ Migration 0009 and the site that reads `topic_ids` go live together: the old sit
 
 ## Numbers 28-110 are site-only problems (2026-12-05)
 
-The owner asked for a problem on every number up to 110, each made by its own agent, with picture, topics, level and solution, mostly easy. Asked about the clash with future video numbers, the owner chose "fill 28-110": so from video 028 on, a video's number is NOT its site number. New videos enter the site at 111 and up. Video 028 is site problem 111, 029 is 112, 030 is 113 (2026-12-06), and so on: the next free site number each time. The agents in `../youtube/.claude/agents/` (`onedq-site-writer`, `onedq-site-illustrator`) take the site number in their brief.
+The owner asked for a problem on every number up to 110, each made by its own agent, with picture, topics, level and solution, mostly easy. Asked about the clash with future video numbers, the owner chose "fill 28-110": so from video 028 on, a video's number is NOT its site number. New videos enter the site at 111 and up. Video 028 is site problem 111, 029 is 112, 030 is 113 (2026-12-06), and the next video takes the next free site number: 114-150 are site-only problems too (asked for on 2026-12-06), so that is 151. The agents in `../youtube/.claude/agents/` (`onedq-site-writer`, `onedq-site-illustrator`) take the site number in their brief.
 
 Problems 28-100, 109 and 110 have no video. Their pictures are drawn from scenes in `import/scenes/NNN.py` (git-ignored: a scene computes the answer) with `tools/importer/still_site.py`, which runs in the video project's environment and only reads it. Migration `0010_more_topics.sql` adds the ten topics they use.
 
