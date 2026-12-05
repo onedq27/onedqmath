@@ -21,6 +21,8 @@ export default function Dropdown({ label, options, value, onChange }: Props) {
   const root = useRef<HTMLDivElement>(null)
   const button = useRef<HTMLButtonElement>(null)
   const id = useId()
+  // room under the button when the menu opens, so a long list ends above the bottom of the screen
+  const [room, setRoom] = useState<number | null>(null)
   const current = options.find((o) => o.value === value) ?? options[0]
 
   useEffect(() => {
@@ -32,8 +34,15 @@ export default function Dropdown({ label, options, value, onChange }: Props) {
     return () => document.removeEventListener('mousedown', outside)
   }, [open])
 
+  // keep the option the keyboard is on inside the scrolling list
+  useEffect(() => {
+    if (open) root.current?.querySelector('.dropdown-option.focus')?.scrollIntoView?.({ block: 'nearest' })
+  }, [open, active])
+
   function show() {
     setActive(Math.max(0, options.findIndex((o) => o.value === value)))
+    const bottom = button.current?.getBoundingClientRect().bottom
+    setRoom(bottom === undefined ? null : Math.max(160, window.innerHeight - bottom - 18))
     setOpen(true)
   }
 
@@ -88,7 +97,13 @@ export default function Dropdown({ label, options, value, onChange }: Props) {
         <span className="dropdown-caret" aria-hidden="true" />
       </button>
       {open && (
-        <ul className="dropdown-menu" role="listbox" id={id} aria-label={label}>
+        <ul
+          className="dropdown-menu"
+          role="listbox"
+          id={id}
+          aria-label={label}
+          style={room === null ? undefined : { maxHeight: `min(22rem, ${room}px)` }}
+        >
           {options.map((o, i) => (
             <li
               key={o.value}

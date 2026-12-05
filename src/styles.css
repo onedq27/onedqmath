@@ -788,3 +788,10 @@ fieldset.card > legend { padding: 0 0.5rem; font-size: 1.2rem; font-weight: 700;
 /* number and level side by side, whatever the width of the number */
 .thumb-tags { position: absolute; top: 0.5rem; left: 0.5rem; display: flex; align-items: center; gap: 0.35rem; }
 .problem-thumb .thumb-tags .catalog-num { position: static; }
+
+/* ---- a long filter list (25 topics) stays inside the screen: it scrolls, and is as wide as its longest name ---- */
+.dropdown-menu { max-height: 22rem; overflow-y: auto; overscroll-behavior: contain; max-width: calc(100vw - 1.5rem); }
+.dropdown-option { scroll-margin: 0.35rem; }
+@media (min-width: 1100px) {
+  .home-main > .toolbar .dropdown-menu { right: auto; min-width: 100%; width: max-content; }
+}
