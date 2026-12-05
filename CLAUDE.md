@@ -27,3 +27,15 @@ A site with problems and tests based on the problems of the YouTube Shorts chann
 ## The sibling project
 
 `../youtube` makes the videos: each problem is `problems/NNN_slug/` with `scene.py` (the numbers, the checked `ANSWER`, the steps) and `meta.toml` (title, description, tags, difficulty). That is the source for this site's problems. Videos 020 and 021 give no answer on purpose (viewers answer in the comments) — a natural first use for a "check your answer" page. Do not change anything in `../youtube` from here without being asked.
+
+## New videos enter the site through the importer (2026-12-05)
+
+The user asked that every new video be entered into the site when it is made, with its picture, by agents (`onedq-site-illustrator`, `onedq-site-writer`, defined in `../youtube/.claude/agents/`). They feed the existing importer and nothing else:
+
+- the writer adds the problem to `import/curated.json` (git-ignored: it holds the answers) in the shape the entries there already have;
+- the illustrator writes `import/out/figures/NNN.png` with `uv run python still.py NNN --out ... --box=...` in `../youtube` (figure only, no question line: `-4.2,4.2,5.25,-0.9`, or `-4.2,4.2,4.6,0` when the scene's question sits at y = 5.5);
+- the owner then runs `bash tools/importer/load-hosted.sh --only=NNN` in their own terminal (it asks for the admin password; Claude never handles it) and publishes the problem in the admin pages. New problems arrive unpublished.
+
+`curl` on the `catalog` function with the anon key (`gh variable get VITE_SUPABASE_URL` / `VITE_SUPABASE_ANON_KEY`) shows what is published and which problems have no picture.
+
+DO NOT PUSH until the owner has decided about history: on 2026-12-05 Claude, not having read this file, committed a parallel `content/problems/` folder with the answers of 026 and 027 (commits 0d5bdb6 and 35a14f6, local only). The files are removed again, but those two commits still hold the answers and must be dropped from history before any push (`git reset` to a7a725d and re-commit; a tool denied Claude that step, it needs the owner's go-ahead).
