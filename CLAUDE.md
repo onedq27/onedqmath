@@ -13,6 +13,12 @@ A site with problems and tests based on the problems of the YouTube Shorts chann
 - Accounts: email + password and Google sign-in; answers and attempts are stored. Admin = `profiles.is_admin`. Owner's setup steps: `docs/setup.md` (Georgian).
 - Design: `docs/superpowers/specs/2026-12-03-onedq-site-design.md`. Plan: `docs/superpowers/plans/2026-12-03-onedq-site.md`.
 
+## Several topics per problem (2026-12-05)
+
+The owner asked that a problem carry several categories (the site calls them topics), that Claude choose them, and that the owner keep creating more in the admin page "Levels and topics". A problem's topics are rows of `problem_topics`; `catalog()` and `get_problem()` return `topic_ids`. Migration `0009_problem_topics.sql` holds the fifteen topics and which existing problem has which. Design: `docs/superpowers/specs/2026-12-05-multi-category-design.md`.
+
+Migration 0009 and the site that reads `topic_ids` go live together: the old site reads `topic_id`, which 0009 removes.
+
 ## Commands
 
 - `npm run dev`, `npm test`, `npm run build` — site.
@@ -32,7 +38,7 @@ A site with problems and tests based on the problems of the YouTube Shorts chann
 
 The user asked that every new video be entered into the site when it is made, with its picture, by agents (`onedq-site-illustrator`, `onedq-site-writer`, defined in `../youtube/.claude/agents/`). They feed the existing importer and nothing else:
 
-- the writer adds the problem to `import/curated.json` (git-ignored: it holds the answers) in the shape the entries there already have;
+- the writer adds the problem to `import/curated.json` (git-ignored: it holds the answers) in the shape the entries there already have, with `topics` as a list of existing topic names (the main one first, e.g. `["Algebra", "Unknowns", "Shape equations"]`; the older single `topic` is still read). The loader makes the problem's topics equal to that list on every run;
 - the illustrator writes `import/out/figures/NNN.png` with `uv run python still.py NNN --out ... --box=...` in `../youtube` (figure only, no question line: `-4.2,4.2,5.25,-0.9`, or `-4.2,4.2,4.6,0` when the scene's question sits at y = 5.5);
 - the owner then runs `bash tools/importer/load-hosted.sh --only=NNN` in their own terminal (it asks for the admin password; Claude never handles it) and publishes the problem in the admin pages. New problems arrive unpublished.
 
