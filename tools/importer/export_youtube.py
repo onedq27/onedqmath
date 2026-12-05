@@ -123,7 +123,7 @@ def export_problem(directory: Path) -> dict:
         "slug": slug,
         "title": meta.title,
         "statement": clean_statement(meta.description),
-        "topic": topic_for(meta.tags),
+        "topics": [topic_for(meta.tags)],
         "level": meta.difficulty,
         "answer": repr(answer),
         "answer_is_int": isinstance(answer, int) and not isinstance(answer, bool),

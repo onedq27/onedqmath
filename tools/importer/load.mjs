@@ -6,6 +6,9 @@
 // problem_secrets, then the choices. New problems start unpublished and not free; on a
 // re-run is_published, is_free and video_url are left as the owner set them.
 //
+// An entry names its topics as "topics": ["Algebra", "Unknowns"] (the older "topic": "Algebra"
+// still works, as a list of one). The problem's topics are made equal to that list on every run.
+//
 // Choice ids are stored as answers (attempts.answer, test_answers.answer), so choices are
 // synced by position and keep their ids: texts are updated in place, missing positions are
 // inserted at the end, surplus ones deleted from the end, and correct_choice_id is set once
@@ -42,6 +45,12 @@ function check(error, what) {
   if (error) throw new Error(`${what}: ${error.message}`)
 }
 
+/** The entry's topic names: "topics" when given, else the older single "topic". */
+function topicsOf(e) {
+  if (Array.isArray(e.topics)) return e.topics
+  return e.topics === undefined && typeof e.topic === 'string' ? [e.topic] : []
+}
+
 /** Checks every entry before anything is written, so a typo stops the run up front. */
 function validate(curated, levels, topics) {
   const problems = []
@@ -51,7 +60,9 @@ function validate(curated, levels, topics) {
     if (!Number.isInteger(number) || number < 1) fail(`${where}: the key must be a problem number`)
     if (!e.title?.trim() || !e.statement?.trim()) fail(`${where}: title and statement are required`)
     if (!levels.has(e.level)) fail(`${where}: unknown level "${e.level}"`)
-    if (!topics.has(e.topic)) fail(`${where}: unknown topic "${e.topic}"`)
+    const names = topicsOf(e)
+    if (!names.length) fail(`${where}: topics must be a non-empty list`)
+    for (const name of names) if (!topics.has(name)) fail(`${where}: unknown topic "${name}"`)
     if (e.answer_type === 'number') {
       if (typeof e.numeric_answer !== 'number' || !Number.isFinite(e.numeric_answer)) fail(`${where}: numeric_answer must be a number`)
       if (typeof e.tolerance !== 'number' || e.tolerance < 0) fail(`${where}: tolerance must be a number >= 0`)
@@ -65,7 +76,7 @@ function validate(curated, levels, topics) {
     }
     if (e.solution !== null && typeof e.solution !== 'string') fail(`${where}: solution must be text or null`)
     if (typeof e.use_figure !== 'boolean') fail(`${where}: use_figure must be true or false`)
-    problems.push({ number, ...e })
+    problems.push({ number, ...e, topics: [...new Set(names)] })
   }
   return problems.sort((a, b) => a.number - b.number)
 }
@@ -173,6 +184,7 @@ async function loadOne(supabase, p, figure, levels, topics) {
 
   const plan = [
     existing ? `update problem id ${existing.id}` : 'insert problem (unpublished, not free)',
+    `topics: ${p.topics.join(', ')}`,
     figure ? `upload figure${oldFigure ? ` and remove old ${oldFigure}` : ''}` : oldFigure ? `drop figure ${oldFigure}` : 'no figure',
     p.answer_type === 'number'
       ? `number answer ${p.numeric_answer} (tolerance ${p.tolerance})`
@@ -205,7 +217,6 @@ async function loadOne(supabase, p, figure, levels, topics) {
     statement: p.statement,
     image_path: newFigure,
     level_id: levels.get(p.level),
-    topic_id: topics.get(p.topic),
     answer_type: p.answer_type,
   }
   let id = existing?.id ?? null
@@ -232,6 +243,8 @@ async function loadOne(supabase, p, figure, levels, topics) {
     if (rm.error) console.warn(`${label} warning: could not remove old figure ${oldFigure}: ${rm.error.message}`)
   }
 
+  await syncTopics(supabase, id, p.topics.map((name) => topics.get(name)), label)
+
   // correct_choice_id is left out for choice problems: it is set below, never cleared on the way
   const secret = {
     problem_id: id,
@@ -245,6 +258,23 @@ async function loadOne(supabase, p, figure, levels, topics) {
 
   await syncChoices(supabase, id, p, existing, label)
   return true
+}
+
+/** Makes the problem's topics equal to the curated ones: adds the missing first, then removes the rest. */
+async function syncTopics(supabase, id, want, label) {
+  const current = await supabase.from('problem_topics').select('topic_id').eq('problem_id', id)
+  check(current.error, `${label} topics`)
+  const have = current.data.map((r) => r.topic_id)
+  const missing = want.filter((t) => !have.includes(t))
+  const surplus = have.filter((t) => !want.includes(t))
+  if (missing.length) {
+    const ins = await supabase.from('problem_topics').insert(missing.map((topic_id) => ({ problem_id: id, topic_id })))
+    check(ins.error, `${label} add topics`)
+  }
+  if (surplus.length) {
+    const del = await supabase.from('problem_topics').delete().eq('problem_id', id).in('topic_id', surplus)
+    check(del.error, `${label} remove topics`)
+  }
 }
 
 /** Makes the problem's choices equal to the curated ones by position, keeping the ids of existing rows. */
