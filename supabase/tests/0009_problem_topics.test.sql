@@ -47,8 +47,8 @@ insert into public.problems (id, number, title, answer_type, is_free, is_publish
   (9002, 2, 'Two', 'number', true, true);
 insert into public.problem_topics (problem_id, topic_id) values (9001, 1), (9001, 2);
 
-select is((select count(*) from public.topics), 15::bigint, 'the three old topics and the twelve new ones exist');
-select is((select array_agg(t.name order by t.sort_order) from public.topics t where t.sort_order >= 4),
+select is((select count(*) from public.topics), 25::bigint, 'the three old topics and the twenty-two later ones exist');
+select is((select array_agg(t.name order by t.sort_order) from public.topics t where t.sort_order between 4 and 15),
   array['Areas', 'Circles', 'Triangles', 'Squares & rectangles', 'Perimeter', 'Unknowns', 'Systems of equations',
         'Exponents', 'Mental math', 'Shape equations', 'Matchsticks', 'Counting shapes'],
   'the new topics are in the agreed order');

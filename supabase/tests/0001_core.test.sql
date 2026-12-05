@@ -45,7 +45,7 @@ insert into public.problem_secrets (problem_id, correct_choice_id, solution) val
 -- anon
 select pg_temp.act_as('anon');
 select is((select count(*) from public.levels), 3::bigint, 'anon reads 3 levels');
-select is((select count(*) from public.topics), 15::bigint, 'anon reads 15 topics');
+select is((select count(*) from public.topics), 25::bigint, 'anon reads 25 topics');
 select is(public.is_admin(), false, 'anon is not admin');
 select throws_ok('select count(*) from public.problems', '42501', null, 'anon cannot select problems');
 select throws_ok('select count(*) from public.problem_secrets', '42501', null, 'anon cannot select problem_secrets');
