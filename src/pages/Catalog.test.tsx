@@ -16,8 +16,8 @@ const auth = vi.hoisted(() => ({ value: {} as Record<string, unknown> }))
 vi.mock('../auth/AuthProvider', () => ({ useAuth: () => auth.value }))
 
 const rows = [
-  { number: 1, title: 'Free one', level_id: 1, topic_id: 1, is_free: true, has_video: true, solved: false },
-  { number: 2, title: 'Locked two', level_id: 2, topic_id: 1, is_free: false, has_video: true, solved: false },
+  { number: 1, title: 'Free one', level_id: 1, topic_ids: [1], is_free: true, has_video: true, solved: false },
+  { number: 2, title: 'Locked two', level_id: 2, topic_ids: [1], is_free: false, has_video: true, solved: false },
 ]
 
 beforeEach(() => {
@@ -127,5 +127,43 @@ describe('Catalog', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Sort: Hardest first' }))
     await userEvent.click(screen.getByRole('option', { name: 'Newest first' }))
     expect(order()).toEqual([3, 2, 1])
+  })
+
+  describe('with several topics', () => {
+    beforeEach(() => {
+      auth.value = { loading: false, session: null, profile: null }
+      tax.fetchTopics.mockResolvedValue([
+        { id: 1, name: 'Algebra', sort_order: 1 },
+        { id: 2, name: 'Unknowns', sort_order: 2 },
+      ])
+      api.catalog.mockResolvedValue([
+        { ...rows[0], topic_ids: [1, 2] },
+        { ...rows[1], is_free: true, topic_ids: [1] },
+        { ...rows[0], number: 3, title: 'Bare three', topic_ids: [] },
+      ])
+    })
+
+    it('shows every topic of a problem on its card', async () => {
+      renderPage()
+      const card = await screen.findByRole('link', { name: /Free one/ })
+      expect(card).toHaveTextContent('Algebra')
+      expect(card).toHaveTextContent('Unknowns')
+      expect(screen.getByRole('link', { name: /Locked two/ })).not.toHaveTextContent('Unknowns')
+    })
+
+    it('keeps a problem that has the chosen topic among others', async () => {
+      renderPage()
+      await screen.findByRole('link', { name: /Free one/ })
+      await userEvent.click(screen.getByRole('button', { name: 'Topic: All' }))
+      await userEvent.click(screen.getByRole('option', { name: 'Unknowns' }))
+      expect(screen.getByRole('link', { name: /Free one/ })).toBeInTheDocument()
+      expect(screen.queryByRole('link', { name: /Locked two/ })).toBeNull()
+      expect(screen.queryByRole('link', { name: /Bare three/ })).toBeNull()
+    })
+
+    it('shows a problem that has no topic', async () => {
+      renderPage()
+      expect(await screen.findByRole('link', { name: /Bare three/ })).toBeInTheDocument()
+    })
   })
 })

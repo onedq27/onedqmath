@@ -49,7 +49,7 @@ export default function Catalog() {
   const visible = data?.rows.filter(
     (r) =>
       (!level || r.level_id === Number(level)) &&
-      (!topic || r.topic_id === Number(topic)) &&
+      (!topic || r.topic_ids.includes(Number(topic))) &&
       (!session || !status || (status === 'solved') === r.solved) &&
       (!q || r.title.toLowerCase().includes(q) || String(r.number) === q),
   )
@@ -193,10 +193,12 @@ export default function Catalog() {
                         <span className="catalog-title"><MathText text={r.title} /></span>
                         <span className="problem-card-meta">
                           <span className="badge" data-level={levelName.toLowerCase()}>{levelName}</span>
-                          <span className="muted catalog-topic topic-tag">
-                            <span className="dot" data-tone={topicTone.get(r.topic_id)} />
-                            {nameOf(data.topics, r.topic_id)}
-                          </span>
+                          {r.topic_ids.map((id) => (
+                            <span key={id} className="muted catalog-topic topic-tag">
+                              <span className="dot" data-tone={topicTone.get(id)} />
+                              {nameOf(data.topics, id)}
+                            </span>
+                          ))}
                           {r.has_video && <span className="muted catalog-topic" title="Has a video">▶ video</span>}
                         </span>
                       </span>

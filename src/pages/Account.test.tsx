@@ -36,8 +36,8 @@ beforeEach(() => {
   vi.mocked(api.setNickname).mockReset().mockResolvedValue(undefined)
   vi.mocked(api.deleteAccount).mockReset().mockResolvedValue(undefined)
   vi.mocked(api.catalog).mockReset().mockResolvedValue([
-    { number: 1, title: 'a', level_id: 1, topic_id: 1, is_free: true, solved: true, image_path: null },
-    { number: 2, title: 'b', level_id: 1, topic_id: 1, is_free: false, solved: false, image_path: null },
+    { number: 1, title: 'a', level_id: 1, topic_ids: [1], is_free: true, solved: true, image_path: null },
+    { number: 2, title: 'b', level_id: 1, topic_ids: [1], is_free: false, solved: false, image_path: null },
   ] as never)
   auth.value = {
     session: { user: { id: 'u', email: 'alice@example.test' } },

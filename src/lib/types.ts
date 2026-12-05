@@ -16,7 +16,8 @@ export interface CatalogRow {
   number: number
   title: string
   level_id: number
-  topic_id: number
+  /** Ordered as the topics are. May be empty. */
+  topic_ids: number[]
   is_free: boolean
   has_video: boolean
   solved: boolean
@@ -34,7 +35,8 @@ export interface Problem {
   statement: string
   image_path: string | null
   level_id: number
-  topic_id: number
+  /** Ordered as the topics are. May be empty. */
+  topic_ids: number[]
   answer_type: AnswerType
   video_url: string | null
   is_free: boolean

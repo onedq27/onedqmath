@@ -24,7 +24,7 @@ const problem: ProblemData = {
   statement: 'Sample statement',
   image_path: 'a.png',
   level_id: 1,
-  topic_id: 1,
+  topic_ids: [1],
   answer_type: 'number',
   video_url: 'https://example.com/v',
   is_free: true,
