@@ -44,4 +44,4 @@ The user asked that every new video be entered into the site when it is made, wi
 
 `curl` on the `catalog` function with the anon key (`gh variable get VITE_SUPABASE_URL` / `VITE_SUPABASE_ANON_KEY`) shows what is published and which problems have no picture.
 
-DO NOT PUSH until the owner has decided about history: on 2026-12-05 Claude, not having read this file, committed a parallel `content/problems/` folder with the answers of 026 and 027 (commits 0d5bdb6 and 35a14f6, local only). The files are removed again, but those two commits still hold the answers and must be dropped from history before any push (`git reset` to a7a725d and re-commit; a tool denied Claude that step, it needs the owner's go-ahead).
+History note (2026-12-05): Claude, not having read this file, once committed a parallel `content/problems/` folder with the answers of 026 and 027. Those commits were local only; with the owner's go-ahead ("ამოიღე") they were dropped before any push by rebuilding the history from a7a725d. Problem content never goes anywhere but `import/`.
