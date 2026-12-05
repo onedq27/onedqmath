@@ -143,12 +143,12 @@ describe('Catalog', () => {
       ])
     })
 
-    it('shows every topic of a problem on its card', async () => {
+    it('shows the level on a card and leaves the topics to the filter and the problem page', async () => {
       renderPage()
       const card = await screen.findByRole('link', { name: /Free one/ })
-      expect(card).toHaveTextContent('Algebra')
-      expect(card).toHaveTextContent('Unknowns')
-      expect(screen.getByRole('link', { name: /Locked two/ })).not.toHaveTextContent('Unknowns')
+      expect(card).toHaveTextContent('Easy')
+      expect(card).not.toHaveTextContent('Algebra')
+      expect(card).not.toHaveTextContent('Unknowns')
     })
 
     it('keeps a problem that has the chosen topic among others', async () => {

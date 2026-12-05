@@ -764,3 +764,7 @@ fieldset.card > legend { padding: 0 0.5rem; font-size: 1.2rem; font-weight: 700;
 .topic-checks { border: 1px solid var(--border); border-radius: var(--radius); padding: 0.6rem 0.9rem; margin: 0; display: flex; flex-wrap: wrap; gap: 0.4rem 1.2rem; }
 .topic-checks legend { padding: 0 0.3rem; font-weight: 600; }
 .topic-check { display: inline-flex; align-items: center; gap: 0.4rem; font-weight: 400; }
+
+/* ---- problem page: the level and every topic under the title ---- */
+.problem-tags { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.topic-badge { color: var(--muted); background: var(--bg-2); border-color: var(--border); font-weight: 500; }

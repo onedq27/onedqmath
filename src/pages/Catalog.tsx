@@ -195,12 +195,6 @@ export default function Catalog() {
                         <span className="catalog-title"><MathText text={r.title} /></span>
                         <span className="problem-card-meta">
                           <span className="badge" data-level={levelName.toLowerCase()}>{levelName}</span>
-                          {topicsOf(r).map((id) => (
-                            <span key={id} className="muted catalog-topic topic-tag">
-                              <span className="dot" data-tone={topicTone.get(id)} />
-                              {nameOf(data.topics, id)}
-                            </span>
-                          ))}
                           {r.has_video && <span className="muted catalog-topic" title="Has a video">▶ video</span>}
                         </span>
                       </span>

@@ -15,6 +15,8 @@ vi.mock('../lib/api', async () => {
   const actual = await vi.importActual<typeof import('../lib/api')>('../lib/api')
   return { ...actual, ...api, figureUrl: (p: string | null) => (p ? `https://img/${p}` : null) }
 })
+const tax = vi.hoisted(() => ({ fetchLevels: vi.fn(), fetchTopics: vi.fn() }))
+vi.mock('../lib/taxonomy', () => tax)
 const auth = vi.hoisted(() => ({ value: {} as Record<string, unknown> }))
 vi.mock('../auth/AuthProvider', () => ({ useAuth: () => auth.value }))
 
@@ -50,9 +52,32 @@ beforeEach(() => {
   vi.resetAllMocks()
   auth.value = signedIn
   api.getProblem.mockResolvedValue(problem)
+  tax.fetchLevels.mockResolvedValue([{ id: 1, name: 'Easy', sort_order: 1 }])
+  tax.fetchTopics.mockResolvedValue([
+    { id: 1, name: 'Algebra', sort_order: 1 },
+    { id: 2, name: 'Unknowns', sort_order: 2 },
+    { id: 3, name: 'Circles', sort_order: 3 },
+  ])
 })
 
 describe('Problem page', () => {
+  it('shows the level and every topic of the problem', async () => {
+    api.getProblem.mockResolvedValue({ ...problem, topic_ids: [1, 2] })
+    renderPage()
+    const tags = await screen.findByRole('list', { name: 'Level and topics' })
+    await waitFor(() => expect(tags).toHaveTextContent('Easy'))
+    expect(tags).toHaveTextContent('Algebra')
+    expect(tags).toHaveTextContent('Unknowns')
+    expect(tags).not.toHaveTextContent('Circles')
+  })
+
+  it('still shows the problem when the level and topic names cannot be loaded', async () => {
+    tax.fetchTopics.mockRejectedValue(new Error('offline'))
+    renderPage()
+    expect(await screen.findByText('Sample statement')).toBeInTheDocument()
+    expect(screen.queryByRole('list', { name: 'Level and topics' })).toBeNull()
+  })
+
   it('enables the solution button for a signed-in user before any check', async () => {
     renderPage()
     expect(await screen.findByRole('button', { name: 'Show solution' })).toBeEnabled()

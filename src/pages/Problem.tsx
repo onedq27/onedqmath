@@ -3,6 +3,7 @@ import { Link, useParams } from 'react-router-dom'
 import { useAuth } from '../auth/AuthProvider'
 import MathText from '../components/MathText'
 import { ApiError, checkAnswer, figureUrl, getProblem, getSolution } from '../lib/api'
+import { fetchLevels, fetchTopics, type TaxonomyItem } from '../lib/taxonomy'
 import type { Problem as ProblemData, Solution } from '../lib/types'
 import NotFound from './NotFound'
 
@@ -29,6 +30,20 @@ export default function Problem() {
   const [solution, setSolution] = useState<Solution | null>(null)
   const [solutionLoading, setSolutionLoading] = useState(false)
   const [solutionError, setSolutionError] = useState(false)
+  // Names for the level and topics line. The page works without them.
+  const [names, setNames] = useState<{ levels: TaxonomyItem[]; topics: TaxonomyItem[] } | null>(null)
+
+  useEffect(() => {
+    let cancelled = false
+    Promise.all([fetchLevels(), fetchTopics()])
+      .then(([levels, topics]) => {
+        if (!cancelled) setNames({ levels, topics })
+      })
+      .catch(() => {})
+    return () => {
+      cancelled = true
+    }
+  }, [])
 
   useEffect(() => {
     if (authLoading) return
@@ -75,6 +90,9 @@ export default function Problem() {
   const isChoice = problem.answer_type === 'choice'
   const value = isChoice ? (choiceId === null ? '' : String(choiceId)) : answer
   const img = figureUrl(problem.image_path)
+  const levelName = names?.levels.find((l) => l.id === problem.level_id)?.name
+  const topicIds = problem.topic_ids ?? []
+  const topicNames = (names?.topics ?? []).filter((t) => topicIds.includes(t.id)).map((t) => t.name)
   const mark = result === 'correct' ? ' is-correct' : result === 'wrong' ? ' is-wrong' : ''
 
   async function check() {
@@ -111,6 +129,12 @@ export default function Problem() {
         <h1><MathText text={problem.title} /></h1>
         {solved && <span className="badge" data-status="published">Solved</span>}
       </div>
+      {(levelName || topicNames.length > 0) && (
+        <ul className="problem-tags" aria-label="Level and topics">
+          {levelName && <li className="badge" data-level={levelName.toLowerCase()}>{levelName}</li>}
+          {topicNames.map((name) => <li key={name} className="badge topic-badge">{name}</li>)}
+        </ul>
+      )}
 
       <div className={`problem-layout${img ? ' with-figure' : ''}`}>
         {img && (
