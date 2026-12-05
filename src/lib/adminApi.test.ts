@@ -2,11 +2,14 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { calls, filters, resetFake, results } from '../pages/admin/fakeSupabase.testutil'
 import {
   explainError,
+  listProblems,
   listUnpublishedProblems,
   listUsers,
+  loadProblem,
   loadResults,
   saveProblem,
   setProblemFlag,
+  validateProblem,
   videoLinkProblem,
   type ProblemForm,
 } from './adminApi'
@@ -18,7 +21,7 @@ vi.mock('./supabase', async () => {
 vi.mock('./api', () => ({ leaderboard: async () => [] }))
 
 const form: ProblemForm = {
-  number: '3', title: 't', statement: '', imagePath: null, levelId: '1', topicId: '2',
+  number: '3', title: 't', statement: '', imagePath: null, levelId: '1', topicIds: ['2'],
   answerType: 'choice', videoUrl: '', isFree: false, isPublished: false,
   numericAnswer: '', tolerance: '0', solution: '',
   choices: [
@@ -224,5 +227,67 @@ describe('paged reads', () => {
     expect(chunks.slice(0, 2)).toEqual([100, 100])
     expect(new Set(chunks)).toEqual(new Set([100, 50]))
     expect(Math.max(...chunks)).toBe(100)
+  })
+})
+
+describe('topics of a problem', () => {
+  beforeEach(() => {
+    resetFake()
+    results['problem_choices.select'] = {
+      data: [
+        { id: 1, text: 'A', sort_order: 1 },
+        { id: 2, text: 'B', sort_order: 2 },
+        { id: 3, text: 'C', sort_order: 3 },
+      ],
+    }
+    results['problem_secrets.select'] = { data: { correct_choice_id: 3 } }
+  })
+
+  const topicWrites = () => calls.filter((c) => c.table === 'problem_topics' && c.op !== 'select')
+
+  it('asks for at least one topic', () => {
+    expect(validateProblem({ ...form, topicIds: [] })).toBe('Pick at least one topic.')
+    expect(validateProblem({ ...form, topicIds: ['2'] })).toBeNull()
+  })
+
+  it('adds the new topic first, then removes the dropped one, and leaves the kept one alone', async () => {
+    results['problem_topics.select'] = { data: [{ topic_id: 1 }, { topic_id: 2 }] }
+    await saveProblem({ ...form, topicIds: ['2', '3'] }, 9)
+    expect(topicWrites().map((c) => [c.op, c.args[0]])).toEqual([
+      ['insert', [{ problem_id: 9, topic_id: 3 }]],
+      ['delete', undefined],
+    ])
+    expect(filters.filter((f) => f.table === 'problem_topics').map((f) => f.args)).toEqual([['topic_id', [1]]])
+  })
+
+  it('writes no topic rows when the topics are unchanged', async () => {
+    results['problem_topics.select'] = { data: [{ topic_id: 2 }] }
+    await saveProblem(form, 9)
+    expect(topicWrites()).toEqual([])
+  })
+
+  it('does not put a topic on the problem row itself', async () => {
+    await saveProblem(form, 9)
+    const row = calls.find((c) => c.table === 'problems' && c.op === 'update')?.args[0] as Record<string, unknown>
+    expect(Object.keys(row)).not.toContain('topic_id')
+  })
+
+  it('loads the stored topics into the form', async () => {
+    results['problems.select'] = { data: { number: 3, title: 'T', level_id: 1, answer_type: 'choice' } }
+    results['problem_topics.select'] = { data: [{ topic_id: 2 }, { topic_id: 5 }] }
+    expect((await loadProblem(9)).topicIds).toEqual(['2', '5'])
+  })
+
+  it('lists each problem with all its topic ids', async () => {
+    results['problems.select'] = {
+      data: [
+        { id: 1, number: 1, title: 'a', problem_topics: [{ topic_id: 2 }, { topic_id: 5 }] },
+        { id: 2, number: 2, title: 'b', problem_topics: [] },
+      ],
+    }
+    results['test_problems.select'] = { data: [] }
+    const rows = await listProblems()
+    expect(rows.map((r) => r.topic_ids)).toEqual([[2, 5], []])
+    expect(rows[0]).not.toHaveProperty('problem_topics')
   })
 })

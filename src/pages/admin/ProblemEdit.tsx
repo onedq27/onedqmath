@@ -23,7 +23,7 @@ const EMPTY: ProblemForm = {
   statement: '',
   imagePath: null,
   levelId: '',
-  topicId: '',
+  topicIds: [],
   answerType: 'number',
   videoUrl: '',
   isFree: false,
@@ -204,14 +204,25 @@ export default function ProblemEdit() {
             {levels.data?.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}
           </select>
         </label>
-        <label className="field">
-          Topic
-          <select className="input" value={form.topicId} onChange={(e) => set('topicId', e.target.value)}>
-            <option value="">Choose...</option>
-            {topics.data?.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
-          </select>
-        </label>
       </div>
+
+      <fieldset className="field topic-checks">
+        <legend>Topics</legend>
+        {topics.data?.map((t) => {
+          const id = String(t.id)
+          const on = form.topicIds.includes(id)
+          return (
+            <label key={t.id} className="topic-check">
+              <input
+                type="checkbox"
+                checked={on}
+                onChange={() => set('topicIds', on ? form.topicIds.filter((x) => x !== id) : [...form.topicIds, id])}
+              />
+              {t.name}
+            </label>
+          )
+        })}
+      </fieldset>
 
       <label className="field">
         Title

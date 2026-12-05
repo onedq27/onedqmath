@@ -36,7 +36,8 @@ export default function Problems() {
   }
 
   const levelName = (id: number | null) => levels.data?.find((l) => l.id === id)?.name ?? '-'
-  const topicName = (id: number | null) => topics.data?.find((t) => t.id === id)?.name ?? '-'
+  const topicNames = (ids: number[]) =>
+    (topics.data ?? []).filter((t) => ids.includes(t.id)).map((t) => t.name).join(', ') || '-'
 
   const all = useMemo(
     () => (problems.data ?? []).map((p) => ({ ...p, ...changed[p.id] })),
@@ -48,7 +49,7 @@ export default function Problems() {
         .filter(
         (p) =>
           (!level || String(p.level_id) === level) &&
-          (!topic || String(p.topic_id) === topic) &&
+          (!topic || p.topic_ids.includes(Number(topic))) &&
           (!published || String(p.is_published) === published),
       ),
     [all, level, topic, published],
@@ -104,7 +105,7 @@ export default function Problems() {
           <table className="table">
             <thead>
               <tr>
-                <th>No.</th><th>Title</th><th>Level</th><th>Topic</th><th>Type</th><th>Free</th><th>Published</th><th />
+                <th>No.</th><th>Title</th><th>Level</th><th>Topics</th><th>Type</th><th>Free</th><th>Published</th><th />
               </tr>
             </thead>
             <tbody>
@@ -113,7 +114,7 @@ export default function Problems() {
                   <td><span className="catalog-num">{p.number}</span></td>
                   <td><Link to={`/admin/problems/${p.id}`}><MathText text={p.title} /></Link></td>
                   <td><span className="badge" data-level={levelName(p.level_id).toLowerCase()}>{levelName(p.level_id)}</span></td>
-                  <td>{topicName(p.topic_id)}</td>
+                  <td>{topicNames(p.topic_ids)}</td>
                   <td className="muted">{p.answer_type ?? '-'}</td>
                   <td>
                     <button

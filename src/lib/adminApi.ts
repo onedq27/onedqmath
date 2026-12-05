@@ -85,7 +85,7 @@ export interface ProblemRow {
   number: number
   title: string
   level_id: number | null
-  topic_id: number | null
+  topic_ids: number[]
   answer_type: AnswerType | null
   is_free: boolean
   is_published: boolean
@@ -97,10 +97,10 @@ export interface ProblemRow {
 
 export async function listProblems(): Promise<ProblemRow[]> {
   const [problems, links] = await Promise.all([
-    fetchAll<Omit<ProblemRow, 'testTitle' | 'testOpen'>>((a, b) =>
+    fetchAll<Omit<ProblemRow, 'testTitle' | 'testOpen' | 'topic_ids'> & { problem_topics: { topic_id: number }[] | null }>((a, b) =>
       supabase
         .from('problems')
-        .select('id,number,title,level_id,topic_id,answer_type,is_free,is_published')
+        .select('id,number,title,level_id,answer_type,is_free,is_published,problem_topics(topic_id)')
         .order('number')
         .range(a, b),
     ),
@@ -114,8 +114,9 @@ export async function listProblems(): Promise<ProblemRow[]> {
     inTest.set(l.problem_id, l.tests?.title ?? 'a test')
     if (l.tests?.status !== 'closed') open.add(l.problem_id)
   }
-  return problems.map((p) => ({
+  return problems.map(({ problem_topics, ...p }) => ({
     ...p,
+    topic_ids: (problem_topics ?? []).map((t) => t.topic_id),
     testTitle: inTest.get(p.id) ?? null,
     testOpen: open.has(p.id),
   }))
@@ -154,7 +155,8 @@ export interface ProblemForm {
   statement: string
   imagePath: string | null
   levelId: string
-  topicId: string
+  /** Topic ids as strings, like the other ids of the form. At least one. */
+  topicIds: string[]
   answerType: AnswerType
   videoUrl: string
   isFree: boolean
@@ -173,12 +175,14 @@ export async function problemInTest(id: number): Promise<boolean> {
 }
 
 export async function loadProblem(id: number): Promise<ProblemForm> {
-  const [p, c, s] = await Promise.all([
+  const [p, t, c, s] = await Promise.all([
     supabase.from('problems').select('*').eq('id', id).single(),
+    supabase.from('problem_topics').select('topic_id').eq('problem_id', id).order('topic_id'),
     supabase.from('problem_choices').select('id,text,sort_order').eq('problem_id', id).order('sort_order').order('id'),
     supabase.from('problem_secrets').select('*').eq('problem_id', id).maybeSingle(),
   ])
   check(p.error)
+  check(t.error)
   check(c.error)
   check(s.error)
   const row = p.data as Record<string, unknown>
@@ -194,7 +198,7 @@ export async function loadProblem(id: number): Promise<ProblemForm> {
     statement: String(row.statement ?? ''),
     imagePath: (row.image_path as string | null) ?? null,
     levelId: row.level_id == null ? '' : String(row.level_id),
-    topicId: row.topic_id == null ? '' : String(row.topic_id),
+    topicIds: ((t.data ?? []) as { topic_id: number }[]).map((r) => String(r.topic_id)),
     answerType: (row.answer_type as AnswerType) ?? 'number',
     videoUrl: String(row.video_url ?? ''),
     isFree: Boolean(row.is_free),
@@ -207,7 +211,7 @@ export async function loadProblem(id: number): Promise<ProblemForm> {
 }
 
 /**
- * Writes problems, problem_choices and problem_secrets. Returns the problem id.
+ * Writes problems, problem_topics, problem_choices and problem_secrets. Returns the problem id.
  * Pass the id of an existing problem to update it. Choices are synced by position
  * (see syncChoices); switching to a number answer clears the secret, then removes the choices.
  */
@@ -224,7 +228,6 @@ export async function saveProblem(
     statement: form.statement,
     image_path: form.imagePath,
     level_id: form.levelId ? Number(form.levelId) : null,
-    topic_id: form.topicId ? Number(form.topicId) : null,
     answer_type: form.answerType,
     video_url: form.videoUrl.trim() || null,
     is_free: form.isFree,
@@ -241,6 +244,7 @@ export async function saveProblem(
     const { error } = await supabase.from('problems').update(fields).eq('id', id)
     check(error, { number })
   }
+  await syncTopics(id, form.topicIds.map(Number))
 
   // The secret row never has its correct_choice_id nulled while the problem has choices,
   // so a published problem keeps grading correctly during a save.
@@ -263,6 +267,23 @@ export async function saveProblem(
   check(secretResult.error)
   await syncChoices(id, form.choices)
   return id
+}
+
+/** Makes the problem's topics equal to topicIds: adds the missing first, so it never has none on the way. */
+async function syncTopics(problemId: number, topicIds: number[]): Promise<void> {
+  const current = await supabase.from('problem_topics').select('topic_id').eq('problem_id', problemId)
+  check(current.error)
+  const have = ((current.data ?? []) as { topic_id: number }[]).map((r) => r.topic_id)
+  const missing = topicIds.filter((id) => !have.includes(id))
+  const surplus = have.filter((id) => !topicIds.includes(id))
+  if (missing.length) {
+    const ins = await supabase.from('problem_topics').insert(missing.map((topic_id) => ({ problem_id: problemId, topic_id })))
+    check(ins.error)
+  }
+  if (surplus.length) {
+    const del = await supabase.from('problem_topics').delete().eq('problem_id', problemId).in('topic_id', surplus)
+    check(del.error)
+  }
 }
 
 /**
@@ -361,7 +382,7 @@ export function validateProblem(f: ProblemForm): string | null {
   if (!f.number.trim() || !Number.isInteger(num) || num <= 0) return 'The problem number must be a whole number above zero.'
   if (!f.title.trim()) return 'Give the problem a title.'
   if (!f.levelId) return 'Pick a level.'
-  if (!f.topicId) return 'Pick a topic.'
+  if (!f.topicIds.length) return 'Pick at least one topic.'
   const video = videoLinkProblem(f.videoUrl)
   if (video) return video
   if (f.answerType === 'number') {

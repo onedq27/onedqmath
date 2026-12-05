@@ -759,3 +759,8 @@ fieldset.card > legend { padding: 0 0.5rem; font-size: 1.2rem; font-weight: 700;
   .home-main > .hero { order: -2; }
   .tests-side { order: -1; }
 }
+
+/* ---- several topics per problem: the checkboxes of the admin editor ---- */
+.topic-checks { border: 1px solid var(--border); border-radius: var(--radius); padding: 0.6rem 0.9rem; margin: 0; display: flex; flex-wrap: wrap; gap: 0.4rem 1.2rem; }
+.topic-checks legend { padding: 0 0.3rem; font-weight: 600; }
+.topic-check { display: inline-flex; align-items: center; gap: 0.4rem; font-weight: 400; }

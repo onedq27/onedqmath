@@ -34,7 +34,7 @@ const png = () => new File([PNG], 'p.png', { type: 'image/png' })
 
 function numberForm(n: number, answer: string, extra: Partial<admin.ProblemForm> = {}): admin.ProblemForm {
   return {
-    number: String(n), title: `ITEST ${n}`, statement: 'q', imagePath: null, levelId: '1', topicId: '1',
+    number: String(n), title: `ITEST ${n}`, statement: 'q', imagePath: null, levelId: '1', topicIds: ['1'],
     answerType: 'number', videoUrl: '', isFree: false, isPublished: false,
     numericAnswer: answer, tolerance: '0', solution: 'because', choices: [], ...extra,
   }
@@ -92,13 +92,15 @@ describe.skipIf(!ENABLED)('adminApi against the local database', () => {
     let f = await admin.loadProblem(id)
     expect(f).toMatchObject({ number: '9001', answerType: 'number', numericAnswer: '12.5', tolerance: '0.1', solution: 'because' })
     expect(await admin.nextProblemNumber()).toBeGreaterThanOrEqual(9002)
-    await admin.saveProblem({ ...f, title: 'ITEST edited', numericAnswer: '13' }, id)
+    expect(f.topicIds).toEqual(['1'])
+    await admin.saveProblem({ ...f, title: 'ITEST edited', numericAnswer: '13', topicIds: ['2', '3'] }, id)
     f = await admin.loadProblem(id)
+    expect(f.topicIds).toEqual(['2', '3'])
     expect(f.title).toBe('ITEST edited')
     expect(f.numericAnswer).toBe('13')
     await expect(admin.saveProblem(numberForm(9001, '1'), null)).rejects.toThrow('Problem number 9001 is already used.')
     const list = await admin.listProblems()
-    expect(list.find((p) => p.id === id)).toBeTruthy()
+    expect(list.find((p) => p.id === id)?.topic_ids).toEqual([2, 3])
     const { error } = await supabase.from('problems').delete().eq('id', id)
     expect(error).toBeNull()
   })

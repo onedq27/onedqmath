@@ -16,7 +16,7 @@ vi.mock('../../lib/taxonomy', () => ({
 
 const writes = () => calls.filter((c) => c.op !== 'select').map((c) => `${c.table}.${c.op}`)
 
-async function openNewChoiceProblem() {
+async function openNewChoiceProblem(pickTopic = true) {
   const user = userEvent.setup()
   results['problems.select'] = { data: [{ number: 7 }] }
   render(
@@ -30,7 +30,7 @@ async function openNewChoiceProblem() {
   await screen.findByDisplayValue('8') // highest number plus one
   await user.type(screen.getByLabelText('Title'), 'Sample')
   await user.selectOptions(screen.getByLabelText('Level'), '1')
-  await user.selectOptions(screen.getByLabelText('Topic'), '2')
+  if (pickTopic) await user.click(screen.getByRole('checkbox', { name: 'Algebra' }))
   await user.click(screen.getByLabelText('Choices'))
   await user.type(screen.getByLabelText('Choice 1 text'), 'first')
   await user.type(screen.getByLabelText('Choice 2 text'), 'second')
@@ -47,7 +47,29 @@ describe('ProblemEdit', () => {
     expect(writes()).toEqual([])
   })
 
-  it('writes problems, problem_choices and problem_secrets with one correct choice', async () => {
+  it('refuses a problem with no topic ticked and writes nothing', async () => {
+    const user = await openNewChoiceProblem(false)
+    await user.click(screen.getByLabelText('Choice 1 is correct'))
+    await user.click(screen.getByRole('button', { name: 'Save' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('Pick at least one topic.')
+    expect(writes()).toEqual([])
+  })
+
+  it('shows the stored topics as ticked boxes', async () => {
+    results['problems.select'] = {
+      data: { number: 3, title: 'T', statement: '', level_id: 1, answer_type: 'number', is_published: false },
+    }
+    results['problem_topics.select'] = { data: [{ topic_id: 2 }] }
+    results['problem_secrets.select'] = { data: { numeric_answer: 4, tolerance: 0 } }
+    render(
+      <MemoryRouter initialEntries={['/admin/problems/3']}>
+        <Routes><Route path="/admin/problems/:id" element={<ProblemEdit />} /></Routes>
+      </MemoryRouter>,
+    )
+    expect(await screen.findByRole('checkbox', { name: 'Algebra' })).toBeChecked()
+  })
+
+  it('writes problems, problem_topics, problem_choices and problem_secrets with one correct choice', async () => {
     results['problems.insert'] = { data: { id: 5 } }
     results['problem_choices.insert'] = { data: [{ id: 11 }, { id: 12 }] }
     const user = await openNewChoiceProblem()
@@ -55,7 +77,7 @@ describe('ProblemEdit', () => {
     await user.click(screen.getByRole('button', { name: 'Save' }))
     await screen.findByText('edit page')
     const tables = new Set(writes().map((w) => w.split('.')[0]))
-    expect(tables).toEqual(new Set(['problems', 'problem_choices', 'problem_secrets']))
+    expect(tables).toEqual(new Set(['problems', 'problem_topics', 'problem_choices', 'problem_secrets']))
     const last = calls.filter((c) => c.table === 'problem_secrets' && c.op === 'update').at(-1)
     expect(last?.args[0]).toEqual({ correct_choice_id: 12 })
   })
@@ -95,8 +117,9 @@ describe('ProblemEdit', () => {
   it('warns before changing the choices of a published problem', async () => {
     const user = userEvent.setup()
     results['problems.select'] = {
-      data: { number: 3, title: 'T', statement: '', level_id: 1, topic_id: 2, answer_type: 'choice', is_published: true },
+      data: { number: 3, title: 'T', statement: '', level_id: 1, answer_type: 'choice', is_published: true },
     }
+    results['problem_topics.select'] = { data: [{ topic_id: 2 }] }
     results['problem_choices.select'] = {
       data: [{ id: 1, text: 'A', sort_order: 1 }, { id: 2, text: 'B', sort_order: 2 }],
     }
@@ -123,8 +146,9 @@ describe('ProblemEdit', () => {
 
   function openStored(published: boolean, type: 'number' | 'choice') {
     results['problems.select'] = {
-      data: { number: 3, title: 'T', statement: '', level_id: 1, topic_id: 2, answer_type: type, is_published: published },
+      data: { number: 3, title: 'T', statement: '', level_id: 1, answer_type: type, is_published: published },
     }
+    results['problem_topics.select'] = { data: [{ topic_id: 2 }] }
     results['problem_choices.select'] = {
       data: type === 'choice' ? [{ id: 1, text: 'A', sort_order: 1 }, { id: 2, text: 'B', sort_order: 2 }] : [],
     }
