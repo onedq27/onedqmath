@@ -771,7 +771,20 @@ fieldset.card > legend { padding: 0 0.5rem; font-size: 1.2rem; font-weight: 700;
 
 /* ---- catalog card: the level sits on the picture, beside the number ---- */
 .problem-thumb .thumb-level {
-  position: absolute; top: 0.5rem; left: 3rem; height: 2rem; display: inline-flex; align-items: center;
+  height: 2rem; display: inline-flex; align-items: center;
   background: rgba(11, 14, 20, 0.75); backdrop-filter: blur(4px);
 }
-.problem-thumb .thumb-level:not([data-level="easy"]):not([data-level="hard"]) { color: #e8eef6; border-color: rgba(255, 255, 255, 0.18); }
+
+/* ---- Medium is yellow: green, yellow, red for the three levels ---- */
+.badge[data-level="medium"] { color: var(--mid); background: var(--mid-soft); border-color: var(--mid-line); }
+.dot[data-tone="medium"] { background: #f59e0b; }
+/* the picture is always dark, so the level on it uses the bright tones in both themes */
+.problem-thumb .thumb-level[data-level="easy"] { color: #3ddc97; border-color: rgba(61, 220, 151, 0.4); }
+.problem-thumb .thumb-level[data-level="medium"] { color: #fbbf24; border-color: rgba(251, 191, 36, 0.45); }
+.problem-thumb .thumb-level[data-level="hard"] { color: #ff6b6b; border-color: rgba(255, 107, 107, 0.45); }
+.problem-thumb .thumb-level:not([data-level="easy"]):not([data-level="medium"]):not([data-level="hard"]) { color: #e8eef6; border-color: rgba(255, 255, 255, 0.18); }
+:root { --mid: #fbbf24; --mid-soft: rgba(251, 191, 36, 0.12); --mid-line: rgba(251, 191, 36, 0.4); }
+:root[data-theme="light"] { --mid: #b45309; --mid-soft: rgba(245, 158, 11, 0.14); --mid-line: rgba(245, 158, 11, 0.5); }
+/* number and level side by side, whatever the width of the number */
+.thumb-tags { position: absolute; top: 0.5rem; left: 0.5rem; display: flex; align-items: center; gap: 0.35rem; }
+.problem-thumb .thumb-tags .catalog-num { position: static; }

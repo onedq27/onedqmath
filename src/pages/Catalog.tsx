@@ -187,8 +187,10 @@ export default function Catalog() {
                     >
                       <span className="problem-thumb">
                         {img ? <img src={img} alt="" loading="lazy" /> : <span className="problem-thumb-empty" aria-hidden="true">√</span>}
-                        <span className="catalog-num">{r.number}</span>
-                        {levelName && <span className="badge thumb-level" data-level={levelName.toLowerCase()}>{levelName}</span>}
+                        <span className="thumb-tags">
+                          <span className="catalog-num">{r.number}</span>
+                          {levelName && <span className="badge thumb-level" data-level={levelName.toLowerCase()}>{levelName}</span>}
+                        </span>
                         {locked && <span className="thumb-flag" role="img" aria-label="Sign in required">🔒</span>}
                         {r.solved && <span className="thumb-flag ok" role="img" aria-label="Solved">✓</span>}
                       </span>
