@@ -45,11 +45,13 @@ export default function Catalog() {
   const q = query.trim().toLowerCase()
   const levelOrder = new Map(data?.levels.map((l) => [l.id, l.sort_order]))
   const topicTone = new Map(data?.topics.map((t, i) => [t.id, `t${i % 6}`]))
+  // Missing only while the database is still on the one-topic schema (site deployed before migration 0009).
+  const topicsOf = (r: CatalogRow): number[] => r.topic_ids ?? []
   const rank = (r: CatalogRow) => levelOrder.get(r.level_id) ?? 0
   const visible = data?.rows.filter(
     (r) =>
       (!level || r.level_id === Number(level)) &&
-      (!topic || r.topic_ids.includes(Number(topic))) &&
+      (!topic || topicsOf(r).includes(Number(topic))) &&
       (!session || !status || (status === 'solved') === r.solved) &&
       (!q || r.title.toLowerCase().includes(q) || String(r.number) === q),
   )
@@ -193,7 +195,7 @@ export default function Catalog() {
                         <span className="catalog-title"><MathText text={r.title} /></span>
                         <span className="problem-card-meta">
                           <span className="badge" data-level={levelName.toLowerCase()}>{levelName}</span>
-                          {r.topic_ids.map((id) => (
+                          {topicsOf(r).map((id) => (
                             <span key={id} className="muted catalog-topic topic-tag">
                               <span className="dot" data-tone={topicTone.get(id)} />
                               {nameOf(data.topics, id)}

@@ -161,6 +161,16 @@ describe('Catalog', () => {
       expect(screen.queryByRole('link', { name: /Bare three/ })).toBeNull()
     })
 
+    it('still lists the problems while the database has not been upgraded (rows without topic_ids)', async () => {
+      const { topic_ids: _gone, ...old } = rows[0]
+      api.catalog.mockResolvedValue([{ ...old, topic_id: 1 }])
+      renderPage()
+      expect(await screen.findByRole('link', { name: /Free one/ })).toBeInTheDocument()
+      await userEvent.click(screen.getByRole('button', { name: 'Topic: All' }))
+      await userEvent.click(screen.getByRole('option', { name: 'Unknowns' }))
+      expect(screen.queryByRole('link', { name: /Free one/ })).toBeNull()
+    })
+
     it('shows a problem that has no topic', async () => {
       renderPage()
       expect(await screen.findByRole('link', { name: /Bare three/ })).toBeInTheDocument()
