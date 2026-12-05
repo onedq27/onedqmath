@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -143,12 +143,20 @@ describe('Catalog', () => {
       ])
     })
 
-    it('shows the level on a card and leaves the topics to the filter and the problem page', async () => {
+    it('shows every topic of a problem on its card', async () => {
       renderPage()
       const card = await screen.findByRole('link', { name: /Free one/ })
-      expect(card).toHaveTextContent('Easy')
-      expect(card).not.toHaveTextContent('Algebra')
-      expect(card).not.toHaveTextContent('Unknowns')
+      expect(card).toHaveTextContent('Algebra')
+      expect(card).toHaveTextContent('Unknowns')
+      expect(screen.getByRole('link', { name: /Locked two/ })).not.toHaveTextContent('Unknowns')
+    })
+
+    it('puts the level on the picture, not in the line of topics', async () => {
+      renderPage()
+      const card = await screen.findByRole('link', { name: /Free one/ })
+      const level = within(card).getByText('Easy')
+      expect(level.closest('.problem-thumb')).not.toBeNull()
+      expect(level.closest('.problem-card-meta')).toBeNull()
     })
 
     it('keeps a problem that has the chosen topic among others', async () => {

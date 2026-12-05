@@ -768,3 +768,10 @@ fieldset.card > legend { padding: 0 0.5rem; font-size: 1.2rem; font-weight: 700;
 /* ---- problem page: the level and every topic under the title ---- */
 .problem-tags { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 0.4rem; }
 .topic-badge { color: var(--muted); background: var(--bg-2); border-color: var(--border); font-weight: 500; }
+
+/* ---- catalog card: the level sits on the picture, beside the number ---- */
+.problem-thumb .thumb-level {
+  position: absolute; top: 0.5rem; left: 3rem; height: 2rem; display: inline-flex; align-items: center;
+  background: rgba(11, 14, 20, 0.75); backdrop-filter: blur(4px);
+}
+.problem-thumb .thumb-level:not([data-level="easy"]):not([data-level="hard"]) { color: #e8eef6; border-color: rgba(255, 255, 255, 0.18); }

@@ -188,13 +188,19 @@ export default function Catalog() {
                       <span className="problem-thumb">
                         {img ? <img src={img} alt="" loading="lazy" /> : <span className="problem-thumb-empty" aria-hidden="true">√</span>}
                         <span className="catalog-num">{r.number}</span>
+                        {levelName && <span className="badge thumb-level" data-level={levelName.toLowerCase()}>{levelName}</span>}
                         {locked && <span className="thumb-flag" role="img" aria-label="Sign in required">🔒</span>}
                         {r.solved && <span className="thumb-flag ok" role="img" aria-label="Solved">✓</span>}
                       </span>
                       <span className="problem-card-body">
                         <span className="catalog-title"><MathText text={r.title} /></span>
                         <span className="problem-card-meta">
-                          <span className="badge" data-level={levelName.toLowerCase()}>{levelName}</span>
+                          {topicsOf(r).map((id) => (
+                            <span key={id} className="muted catalog-topic topic-tag">
+                              <span className="dot" data-tone={topicTone.get(id)} />
+                              {nameOf(data.topics, id)}
+                            </span>
+                          ))}
                           {r.has_video && <span className="muted catalog-topic" title="Has a video">▶ video</span>}
                         </span>
                       </span>
