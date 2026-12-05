@@ -43,21 +43,22 @@ values ('00000000-0000-0000-0000-0000000000c1', '00000000-0000-0000-0000-0000000
         'new1@example.test', '{}', '{}', now(), now());
 
 -- problem 1: free, published, number answer 12.5, tolerance 0
-insert into public.problems (id, number, title, statement, level_id, topic_id, answer_type, video_url, is_free, is_published)
+insert into public.problems (id, number, title, statement, level_id, answer_type, video_url, is_free, is_published)
   overriding system value
-  values (9001, 1, 'One', 'Find $x$.', 1, 1, 'number', 'https://youtube.com/shorts/x', true, true);
+  values (9001, 1, 'One', 'Find $x$.', 1, 'number', 'https://youtube.com/shorts/x', true, true);
 insert into public.problem_secrets (problem_id, numeric_answer, tolerance, solution)
   values (9001, 12.5, 0, 'Solution one');
 
 -- problem 2: locked, published, choice type with 4 choices (9203 is correct)
-insert into public.problems (id, number, title, statement, level_id, topic_id, answer_type, is_free, is_published)
+insert into public.problems (id, number, title, statement, level_id, answer_type, is_free, is_published)
   overriding system value
-  values (9002, 2, 'Two', 'Pick one.', 2, 2, 'choice', false, true);
+  values (9002, 2, 'Two', 'Pick one.', 2, 'choice', false, true);
 insert into public.problem_choices (id, problem_id, text, sort_order) overriding system value values
   (9201, 9002, 'Choice A', 1), (9202, 9002, 'Choice B', 2),
   (9203, 9002, 'Choice C', 3), (9204, 9002, 'Choice D', 4);
 insert into public.problem_secrets (problem_id, correct_choice_id, solution)
   values (9002, 9203, 'Solution two');
+insert into public.problem_topics (problem_id, topic_id) values (9001, 1), (9002, 2);
 
 -- problem 3: unpublished (and free, so only publication hides it)
 insert into public.problems (id, number, title, answer_type, is_free, is_published)
@@ -67,7 +68,7 @@ insert into public.problem_secrets (problem_id, numeric_answer, solution) values
 
 -- ---- privileges -------------------------------------------------------------
 select is(pg_get_function_result('public.catalog()'::regprocedure),
-  'TABLE(number integer, title text, level_id smallint, topic_id smallint, is_free boolean, has_video boolean, solved boolean, image_path text)',
+  'TABLE(number integer, title text, level_id smallint, topic_ids smallint[], is_free boolean, has_video boolean, solved boolean, image_path text)',
   'catalog returns only the listed columns (no statement, no answer)');
 select ok(not has_function_privilege('anon', 'public.grade(bigint, text)', 'execute')
       and not has_function_privilege('authenticated', 'public.grade(bigint, text)', 'execute')
@@ -84,9 +85,9 @@ select is((select array_agg(c.number order by c.number) from public.catalog() c 
   array[1, 2], 'guest catalog lists 1 and 2, not 3');
 select is((select array_agg(c.number) from public.catalog() c),
   (select array_agg(c.number order by c.number) from public.catalog() c), 'catalog is ordered by number');
-select is((select row(c.title, c.level_id, c.topic_id, c.is_free, c.has_video, c.solved)::text
+select is((select row(c.title, c.level_id, c.topic_ids, c.is_free, c.has_video, c.solved)::text
            from public.catalog() c where c.number = 1),
-  '(One,1,1,t,t,f)', 'guest catalog row 1 values');
+  '(One,1,{1},t,t,f)', 'guest catalog row 1 values');
 select is((select row(c.is_free, c.has_video, c.solved)::text from public.catalog() c where c.number = 2),
   '(f,f,f)', 'guest catalog row 2: locked, no video, not solved');
 select throws_ok($$select public.grade(9001, '12.5')$$, '42501', null, 'guest cannot call grade');
@@ -133,7 +134,7 @@ update public.problem_secrets set tolerance = 0 where problem_id = 9001;
 select pg_temp.act_as('authenticated', '00000000-0000-0000-0000-0000000000b1');
 select is((select array_agg(k order by k) from jsonb_object_keys(public.get_problem(2)) k),
   array['answer_type', 'attempted', 'choices', 'image_path', 'is_free', 'level_id', 'number',
-        'solved', 'statement', 'title', 'topic_id', 'video_url'],
+        'solved', 'statement', 'title', 'topic_ids', 'video_url'],
   'get_problem(2) has exactly the listed keys');
 select is(public.get_problem(2)->'choices',
   '[{"id": 9201, "text": "Choice A"}, {"id": 9202, "text": "Choice B"},
