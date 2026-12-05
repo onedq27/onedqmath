@@ -21,7 +21,7 @@ Migration 0009 and the site that reads `topic_ids` go live together: the old sit
 
 ## Numbers 28-110 are site-only problems (2026-12-05)
 
-The owner asked for a problem on every number up to 110, each made by its own agent, with picture, topics, level and solution, mostly easy. Asked about the clash with future video numbers, the owner chose "fill 28-110": so from video 028 on, a video's number is NOT its site number. New videos enter the site at 111 and up. The agents in `../youtube/.claude/agents/` (`onedq-site-writer`, `onedq-site-illustrator`) still use the video number as the site number: change them, with the owner's go-ahead, before the next video is entered.
+The owner asked for a problem on every number up to 110, each made by its own agent, with picture, topics, level and solution, mostly easy. Asked about the clash with future video numbers, the owner chose "fill 28-110": so from video 028 on, a video's number is NOT its site number. New videos enter the site at 111 and up. Video 028 is site problem 111, 029 is 112, 030 is 113 (2026-12-06), and so on: the next free site number each time. The agents in `../youtube/.claude/agents/` (`onedq-site-writer`, `onedq-site-illustrator`) take the site number in their brief.
 
 Problems 28-100, 109 and 110 have no video. Their pictures are drawn from scenes in `import/scenes/NNN.py` (git-ignored: a scene computes the answer) with `tools/importer/still_site.py`, which runs in the video project's environment and only reads it. Migration `0010_more_topics.sql` adds the ten topics they use.
 
@@ -46,7 +46,7 @@ The user asked that every new video be entered into the site when it is made, wi
 
 - the writer adds the problem to `import/curated.json` (git-ignored: it holds the answers) in the shape the entries there already have, with `topics` as a list of existing topic names (the main one first, e.g. `["Algebra", "Unknowns", "Shape equations"]`; the older single `topic` is still read). The loader makes the problem's topics equal to that list on every run;
 - the illustrator writes `import/out/figures/NNN.png` with `uv run python still.py NNN --out ... --box=...` in `../youtube` (figure only, no question line: `-4.2,4.2,5.25,-0.9`, or `-4.2,4.2,4.6,0` when the scene's question sits at y = 5.5);
-- the owner then runs `bash tools/importer/load-hosted.sh --only=NNN` in their own terminal (it asks for the admin password; Claude never handles it) and publishes the problem in the admin pages. New problems arrive unpublished.
+- the owner then runs `bash tools/importer/load-hosted.sh --only=NNN` in their own terminal (it asks for the admin password), or, since 2026-12-06 at the owner's wish, Claude runs it: the script takes the email and password from the git-ignored `.env.admin` when that file exists. Claude runs the script only and never opens, prints or copies `.env.admin`. The owner then publishes the problem in the admin pages. New problems arrive unpublished, unless the run has `--publish` (asked for on 2026-12-06), which publishes every problem of that run after its answer is stored.
 
 `curl` on the `catalog` function with the anon key (`gh variable get VITE_SUPABASE_URL` / `VITE_SUPABASE_ANON_KEY`) shows what is published and which problems have no picture.
 

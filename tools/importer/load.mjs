@@ -1,10 +1,11 @@
 // Loads import/curated.json and import/out/figures/NNN.png into Supabase as draft problems.
 //
-//   SUPABASE_URL=... SUPABASE_ANON_KEY=... ADMIN_EMAIL=... ADMIN_PASSWORD=... node tools/importer/load.mjs [--dry-run] [--force] [--only=23,24]
+//   SUPABASE_URL=... SUPABASE_ANON_KEY=... ADMIN_EMAIL=... ADMIN_PASSWORD=... node tools/importer/load.mjs [--dry-run] [--force] [--publish] [--only=23,24]
 //
 // Signs in as the admin (no service-role key). For each problem: problems (by number),
 // problem_secrets, then the choices. New problems start unpublished and not free; on a
-// re-run is_published, is_free and video_url are left as the owner set them.
+// re-run is_published, is_free and video_url are left as the owner set them. With --publish
+// every problem of the run ends published: it is switched on last, once the answer is stored.
 //
 // An entry names its topics as "topics": ["Algebra", "Unknowns"] (the older "topic": "Algebra"
 // still works, as a list of one). The problem's topics are made equal to that list on every run.
@@ -32,6 +33,7 @@ const FIGURES = join(ROOT, 'import', 'out', 'figures')
 const BUCKET = 'figures'
 const DRY_RUN = process.argv.includes('--dry-run')
 const FORCE = process.argv.includes('--force')
+const PUBLISH = process.argv.includes('--publish')
 // --only=23,24,101 loads just these numbers and leaves every other problem untouched.
 const ONLY_ARG = process.argv.find((a) => a.startsWith('--only='))
 const ONLY = ONLY_ARG ? new Set(ONLY_ARG.slice(7).split(',').map(Number)) : null
@@ -136,7 +138,7 @@ async function main() {
     check(error, 'reading back')
     const published = data.filter((r) => r.is_published).map((r) => r.number)
     console.log(`Done: ${data.length} of ${numbers.length} problems are in the database` +
-      (published.length ? `; published (left as they were): ${published.join(', ')}` : '; all unpublished'))
+      (published.length ? `; published${PUBLISH ? '' : ' (left as they were)'}: ${published.join(', ')}` : '; all unpublished'))
   }
   if (skipped.length) {
     console.error(`Skipped (answer changed on a published or tested problem; re-run with --force to apply): ${skipped.join(', ')}`)
@@ -184,6 +186,7 @@ async function loadOne(supabase, p, figure, levels, topics) {
 
   const plan = [
     existing ? `update problem id ${existing.id}` : 'insert problem (unpublished, not free)',
+    ...(PUBLISH && !existing?.is_published ? ['then publish'] : []),
     `topics: ${p.topics.join(', ')}`,
     figure ? `upload figure${oldFigure ? ` and remove old ${oldFigure}` : ''}` : oldFigure ? `drop figure ${oldFigure}` : 'no figure',
     p.answer_type === 'number'
@@ -257,6 +260,11 @@ async function loadOne(supabase, p, figure, levels, topics) {
   check(up.error, `${label} secrets`)
 
   await syncChoices(supabase, id, p, existing, label)
+
+  if (PUBLISH && !existing?.is_published) {
+    const pub = await supabase.from('problems').update({ is_published: true }).eq('id', id)
+    check(pub.error, `${label} publish`)
+  }
   return true
 }
 
