@@ -2,9 +2,9 @@ import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { useAuth } from '../auth/AuthProvider'
 import MathText from '../components/MathText'
-import { ApiError, checkAnswer, figureUrl, getProblem, getSolution } from '../lib/api'
+import { ApiError, catalog, checkAnswer, figureUrl, getProblem, getSolution } from '../lib/api'
 import { fetchLevels, fetchTopics, type TaxonomyItem } from '../lib/taxonomy'
-import type { Problem as ProblemData, Solution } from '../lib/types'
+import type { CatalogRow, Problem as ProblemData, Solution } from '../lib/types'
 import NotFound from './NotFound'
 
 type Load =
@@ -45,12 +45,31 @@ export default function Problem() {
     }
   }, [])
 
+  // The published problems in order, for the previous and next links. The page works without them.
+  const [list, setList] = useState<CatalogRow[] | null>(null)
+
+  useEffect(() => {
+    if (authLoading) return
+    let cancelled = false
+    catalog()
+      .then((rows) => {
+        if (!cancelled) setList(rows)
+      })
+      .catch(() => {})
+    return () => {
+      cancelled = true
+    }
+  }, [authLoading, userId])
+
   useEffect(() => {
     if (authLoading) return
     let cancelled = false
     setLoad({ state: 'loading' })
     setResult(null)
     setSolution(null)
+    setSolutionError(false)
+    setAnswer('')
+    setChoiceId(null)
     getProblem(number)
       .then((problem) => {
         if (cancelled) return
@@ -69,6 +88,32 @@ export default function Problem() {
     }
   }, [number, authLoading, userId])
 
+  const at = list?.findIndex((r) => r.number === number) ?? -1
+  const previous = at > 0 ? list![at - 1] : null
+  const next = at >= 0 && at < list!.length - 1 ? list![at + 1] : null
+  const neighbours = (previous || next) && (
+    <nav className="problem-nav" aria-label="Previous and next problem">
+      {previous ? (
+        <Link to={`/p/${previous.number}`} className="card problem-nav-link">
+          <span className="problem-nav-arrow" aria-hidden="true">←</span>
+          <span className="problem-nav-text">
+            <span className="problem-nav-label">Previous <span className="catalog-num">{previous.number}</span></span>
+            <span className="problem-nav-title"><MathText text={previous.title} /></span>
+          </span>
+        </Link>
+      ) : <span />}
+      {next ? (
+        <Link to={`/p/${next.number}`} className="card problem-nav-link is-next">
+          <span className="problem-nav-text">
+            <span className="problem-nav-label">Next <span className="catalog-num">{next.number}</span></span>
+            <span className="problem-nav-title"><MathText text={next.title} /></span>
+          </span>
+          <span className="problem-nav-arrow" aria-hidden="true">→</span>
+        </Link>
+      ) : <span />}
+    </nav>
+  )
+
   if (load.state === 'loading') return <div className="page"><p className="muted">Loading...</p></div>
   if (load.state === 'not_found') return <NotFound />
   if (load.state === 'error') return <div className="page"><p className="error">{GENERIC}</p></div>
@@ -82,6 +127,7 @@ export default function Problem() {
           <p className="muted">Sign up to see this problem. It is free.</p>
           <Link to={`/login?mode=signup&next=/p/${number}`} className="btn btn-primary btn-lg">Sign up to continue</Link>
         </div>
+        {neighbours}
       </div>
     )
   }
@@ -227,6 +273,7 @@ export default function Problem() {
           )}
         </div>
       </div>
+      {neighbours}
     </div>
   )
 }

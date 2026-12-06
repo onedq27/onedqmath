@@ -184,4 +184,46 @@ describe('Catalog', () => {
       expect(await screen.findByRole('link', { name: /Bare three/ })).toBeInTheDocument()
     })
   })
+
+  describe('pages', () => {
+    const many = Array.from({ length: 60 }, (_, i) => ({
+      number: i + 1, title: `Problem no ${i + 1}.`, level_id: i < 30 ? 1 : 2, topic_ids: [1], is_free: true, has_video: false, solved: false,
+    }))
+
+    beforeEach(() => {
+      auth.value = { loading: false, session: null, profile: null }
+      api.catalog.mockResolvedValue(many)
+    })
+
+    it('shows 24 problems a page and moves with the page buttons', async () => {
+      renderPage()
+      await screen.findByRole('link', { name: /Problem no 1\./ })
+      expect(screen.getByRole('link', { name: /Problem no 24\./ })).toBeInTheDocument()
+      expect(screen.queryByRole('link', { name: /Problem no 25\./ })).toBeNull()
+      const pages = screen.getByRole('navigation', { name: 'Pages' })
+      expect(within(pages).getByRole('button', { name: 'Page 1' })).toHaveAttribute('aria-current', 'page')
+      await userEvent.click(within(pages).getByRole('button', { name: 'Page 3' }))
+      expect(screen.getByRole('link', { name: /Problem no 60\./ })).toBeInTheDocument()
+      expect(screen.queryByRole('link', { name: /Problem no 1\./ })).toBeNull()
+      expect(within(pages).getByRole('button', { name: 'Next page' })).toBeDisabled()
+      await userEvent.click(within(pages).getByRole('button', { name: 'Previous page' }))
+      expect(screen.getByRole('link', { name: /Problem no 25\./ })).toBeInTheDocument()
+    })
+
+    it('goes back to the first page when a filter changes', async () => {
+      renderPage()
+      await screen.findByRole('link', { name: /Problem no 1\./ })
+      await userEvent.click(screen.getByRole('button', { name: 'Page 2' }))
+      await userEvent.click(screen.getByRole('button', { name: 'Level: All' }))
+      await userEvent.click(screen.getByRole('option', { name: 'Hard' }))
+      expect(screen.getByRole('link', { name: /Problem no 31\./ })).toBeInTheDocument()
+    })
+
+    it('has no page buttons when everything fits on one page', async () => {
+      api.catalog.mockResolvedValue(many.slice(0, 5))
+      renderPage()
+      await screen.findByRole('link', { name: /Problem no 1\./ })
+      expect(screen.queryByRole('navigation', { name: 'Pages' })).toBeNull()
+    })
+  })
 })

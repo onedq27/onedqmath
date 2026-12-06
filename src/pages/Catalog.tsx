@@ -1,8 +1,9 @@
-import { useEffect, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { useEffect, useRef, useState } from 'react'
+import { Link, useSearchParams } from 'react-router-dom'
 import { useAuth } from '../auth/AuthProvider'
 import Dropdown from '../components/Dropdown'
 import MathText from '../components/MathText'
+import Pagination from '../components/Pagination'
 import TestsSidebar from '../components/TestsSidebar'
 import { catalog, figureUrl } from '../lib/api'
 import { fetchLevels, fetchTopics, type TaxonomyItem } from '../lib/taxonomy'
@@ -13,6 +14,8 @@ interface Data {
   levels: TaxonomyItem[]
   topics: TaxonomyItem[]
 }
+
+const PAGE_SIZE = 24
 
 function nameOf(items: TaxonomyItem[], id: number) {
   return items.find((i) => i.id === id)?.name ?? ''
@@ -27,6 +30,27 @@ export default function Catalog() {
   const [query, setQuery] = useState('')
   const [status, setStatus] = useState('')
   const [sort, setSort] = useState('')
+  // The page lives in the address (?page=3), so coming back from a problem returns to the same page.
+  const [params, setParams] = useSearchParams()
+  const listTop = useRef<HTMLParagraphElement>(null)
+  const filters = [level, topic, query.trim().toLowerCase(), status, sort].join('|')
+  const lastFilters = useRef(filters)
+
+  function goToPage(n: number, scroll = true) {
+    setParams((old) => {
+      const next = new URLSearchParams(old)
+      if (n <= 1) next.delete('page')
+      else next.set('page', String(n))
+      return next
+    }, { replace: !scroll })
+    if (scroll) listTop.current?.scrollIntoView?.({ behavior: 'smooth', block: 'start' })
+  }
+
+  useEffect(() => {
+    if (lastFilters.current === filters) return
+    lastFilters.current = filters
+    goToPage(1, false)
+  })
 
   useEffect(() => {
     let cancelled = false
@@ -63,6 +87,9 @@ export default function Catalog() {
         : (sort === 'hard' ? rank(b) - rank(a) : rank(a) - rank(b)) || a.number - b.number,
   )
   const total = data?.rows.length ?? 0
+  const pageCount = Math.max(1, Math.ceil((visible?.length ?? 0) / PAGE_SIZE))
+  const page = Math.min(pageCount, Math.max(1, Math.floor(Number(params.get('page'))) || 1))
+  const shown = visible?.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE)
   const solvedCount = data?.rows.filter((r) => r.solved).length ?? 0
   const percent = total ? Math.round((solvedCount / total) * 100) : 0
 
@@ -82,7 +109,7 @@ export default function Catalog() {
               <div className="hero-text">
                 <h1>Welcome back, {profile.nickname}</h1>
                 <p className="muted">
-                  <strong>{solvedCount}</strong> of {total} solved
+                  <strong>{solvedCount}</strong> solved
                   {solvedCount === total ? '. You have done them all!' : '. Pick the next one below.'}
                 </p>
               </div>
@@ -170,12 +197,12 @@ export default function Catalog() {
                 </button>
               )}
             </div>
-            <p className="section-label">
+            <p className="section-label list-top" ref={listTop}>
               {visible?.length === total ? `${total} problems` : `${visible?.length ?? 0} of ${total} problems`}
             </p>
             {visible?.length === 0 && <p className="muted">No problems match these filters.</p>}
             <ul className="catalog-grid">
-              {visible?.map((r) => {
+              {shown?.map((r) => {
                 const locked = !r.is_free && !session
                 const img = figureUrl(r.image_path)
                 const levelName = nameOf(data.levels, r.level_id)
@@ -211,6 +238,7 @@ export default function Catalog() {
                 )
               })}
             </ul>
+            <Pagination page={page} count={pageCount} onChange={goToPage} />
           </>
         )}
       </div>

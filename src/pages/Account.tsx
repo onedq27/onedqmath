@@ -146,7 +146,7 @@ export default function Account() {
           <div className="progress">
             <div className="progress-text">
               <span>Problems solved</span>
-              <span><strong>{solved}</strong> of {rows.length}</span>
+              <span><strong>{solved}</strong></span>
             </div>
             <div className="progress-track" aria-hidden="true">
               <div className="progress-fill" style={{ width: `${(solved / rows.length) * 100}%` }} />

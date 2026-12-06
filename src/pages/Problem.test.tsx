@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -10,6 +10,7 @@ const api = vi.hoisted(() => ({
   getProblem: vi.fn(),
   checkAnswer: vi.fn(),
   getSolution: vi.fn(),
+  catalog: vi.fn(),
 }))
 vi.mock('../lib/api', async () => {
   const actual = await vi.importActual<typeof import('../lib/api')>('../lib/api')
@@ -38,9 +39,9 @@ const problem: ProblemData = {
 const signedIn = { loading: false, session: { user: { id: 'u' } }, profile: { nickname: 'n', isAdmin: false } }
 const guest = { loading: false, session: null, profile: null }
 
-function renderPage() {
+function renderPage(at = '/p/7') {
   return render(
-    <MemoryRouter initialEntries={['/p/7']}>
+    <MemoryRouter initialEntries={[at]}>
       <Routes>
         <Route path="/p/:number" element={<Problem />} />
       </Routes>
@@ -52,6 +53,11 @@ beforeEach(() => {
   vi.resetAllMocks()
   auth.value = signedIn
   api.getProblem.mockResolvedValue(problem)
+  api.catalog.mockResolvedValue([
+    { number: 5, title: 'Five', level_id: 1, topic_ids: [1], is_free: true, has_video: false, solved: false, image_path: null },
+    { number: 7, title: 'Sample title', level_id: 1, topic_ids: [1], is_free: true, has_video: false, solved: false, image_path: null },
+    { number: 9, title: 'Nine', level_id: 1, topic_ids: [1], is_free: true, has_video: false, solved: false, image_path: null },
+  ])
   tax.fetchLevels.mockResolvedValue([{ id: 1, name: 'Easy', sort_order: 1 }])
   tax.fetchTopics.mockResolvedValue([
     { id: 1, name: 'Algebra', sort_order: 1 },
@@ -140,6 +146,37 @@ describe('Problem page', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Check' }))
     expect(await screen.findByText('Not quite, try again')).toBeInTheDocument()
     await waitFor(() => expect(screen.getByRole('textbox')).toHaveValue('3'))
+  })
+
+  it('links to the previous and the next published problem, skipping numbers that are not there', async () => {
+    renderPage()
+    const nav = await screen.findByRole('navigation', { name: 'Previous and next problem' })
+    await waitFor(() => expect(within(nav).getByRole('link', { name: /Previous.*Five/ })).toHaveAttribute('href', '/p/5'))
+    expect(within(nav).getByRole('link', { name: /Next.*Nine/ })).toHaveAttribute('href', '/p/9')
+  })
+
+  it('has no previous link on the first problem', async () => {
+    api.getProblem.mockResolvedValue({ ...problem, number: 5 })
+    renderPage('/p/5')
+    const nav = await screen.findByRole('navigation', { name: 'Previous and next problem' })
+    await waitFor(() => expect(within(nav).getByRole('link', { name: /Next.*Sample title/ })).toHaveAttribute('href', '/p/7'))
+    expect(within(nav).queryByRole('link', { name: /Previous/ })).toBeNull()
+  })
+
+  it('shows the problem without neighbours when the list cannot be loaded', async () => {
+    api.catalog.mockRejectedValue(new Error('offline'))
+    renderPage()
+    expect(await screen.findByRole('button', { name: 'Check' })).toBeInTheDocument()
+    expect(screen.queryByRole('navigation', { name: 'Previous and next problem' })).toBeNull()
+  })
+
+  it('clears the typed answer when moving to the next problem', async () => {
+    renderPage()
+    await userEvent.type(await screen.findByRole('textbox'), '3')
+    api.getProblem.mockResolvedValue({ ...problem, number: 9, title: 'Nine' })
+    await userEvent.click(await screen.findByRole('link', { name: /Next.*Nine/ }))
+    await screen.findByRole('heading', { name: 'Nine' })
+    expect(screen.getByRole('textbox')).toHaveValue('')
   })
 
   it('renders the figure with the title as alt text', async () => {
