@@ -9,7 +9,18 @@ import {
   setTestStatus,
   type PlainProblem,
 } from '../../lib/adminApi'
+import { figureUrl } from '../../lib/api'
 import type { TestStatus } from '../../lib/types'
+
+/** The small picture of a problem, or an empty box of the same size so the rows stay aligned. */
+function Thumb({ problem }: { problem: PlainProblem }) {
+  const img = figureUrl(problem.image_path)
+  return img ? (
+    <img className="test-item-thumb" src={img} alt={`Picture of problem ${problem.number}`} loading="lazy" />
+  ) : (
+    <span className="test-item-thumb empty" aria-hidden="true" />
+  )
+}
 
 type Confirming = 'published' | 'closed' | null
 
@@ -202,6 +213,7 @@ export default function TestEdit() {
           {chosen.map((p, i) => (
             <li key={p.id} className="row admin-row">
               <span className="catalog-num">{p.number}</span>
+              <Thumb problem={p} />
               <span className="admin-choice-text"><MathText text={p.title} /></span>
               {editable && (
                 <>
@@ -224,6 +236,7 @@ export default function TestEdit() {
             {choices.map((p) => (
               <li key={p.id} className="row admin-row">
                 <span className="catalog-num">{p.number}</span>
+                <Thumb problem={p} />
                 <span className="admin-choice-text"><MathText text={p.title} /></span>
                 <button className="btn btn-ghost" aria-label={`Add problem ${p.number}`} onClick={() => setChosen([...chosen, p])}>Add</button>
               </li>

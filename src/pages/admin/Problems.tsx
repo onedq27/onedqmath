@@ -12,6 +12,7 @@ export default function Problems() {
   const [level, setLevel] = useState('')
   const [topic, setTopic] = useState('')
   const [published, setPublished] = useState('')
+  const [query, setQuery] = useState('')
   // Switches flipped on this page, by problem id, laid over the loaded list.
   const [changed, setChanged] = useState<Record<number, Partial<Pick<ProblemRow, 'is_published' | 'is_free'>>>>({})
   const [busy, setBusy] = useState<string | null>(null)
@@ -43,6 +44,7 @@ export default function Problems() {
     () => (problems.data ?? []).map((p) => ({ ...p, ...changed[p.id] })),
     [problems.data, changed],
   )
+  const q = query.trim().toLowerCase()
   const rows = useMemo(
     () =>
       all
@@ -50,9 +52,10 @@ export default function Problems() {
         (p) =>
           (!level || String(p.level_id) === level) &&
           (!topic || p.topic_ids.includes(Number(topic))) &&
-          (!published || String(p.is_published) === published),
+          (!published || String(p.is_published) === published) &&
+          (!q || p.title.toLowerCase().includes(q) || String(p.number) === q.replace(/^#\s*/, '')),
       ),
-    [all, level, topic, published],
+    [all, level, topic, published, q],
   )
 
   return (
@@ -72,6 +75,10 @@ export default function Problems() {
       )}
 
       <div className="row admin-toolbar">
+        <label className="field admin-search">
+          Search
+          <input className="input" type="search" placeholder="Title or number" value={query} onChange={(e) => setQuery(e.target.value)} />
+        </label>
         <label className="field">
           Level
           <select className="input" value={level} onChange={(e) => setLevel(e.target.value)}>

@@ -77,7 +77,7 @@ export default function Catalog() {
       (!level || r.level_id === Number(level)) &&
       (!topic || topicsOf(r).includes(Number(topic))) &&
       (!session || !status || (status === 'solved') === r.solved) &&
-      (!q || r.title.toLowerCase().includes(q) || String(r.number) === q),
+      (!q || r.title.toLowerCase().includes(q) || String(r.number) === q.replace(/^#\s*/, '')),
   )
   visible?.sort((a, b) =>
     sort === 'newest'
@@ -137,7 +137,7 @@ export default function Catalog() {
                 className="input search"
                 type="search"
                 aria-label="Search problems"
-                placeholder="Search problems"
+                placeholder="Search by title or number"
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
               />

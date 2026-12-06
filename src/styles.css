@@ -450,6 +450,7 @@ img { max-width: 100%; }
   flex: 0 0 auto; width: 6rem; aspect-ratio: 16 / 10; object-fit: contain;
   background: #0b0e14; border: 1px solid var(--border); border-radius: 10px;
 }
+.test-item-thumb.empty { background: var(--bg-2); border-style: dashed; }
 @media (max-width: 600px) { .test-item-thumb { width: 4.5rem; } }
 .test-num {
   flex: 0 0 auto; display: grid; place-items: center; width: 2rem; height: 2rem; border-radius: 50%;
@@ -547,6 +548,7 @@ fieldset.card > legend { padding: 0 0.5rem; font-size: 1.2rem; font-weight: 700;
 .admin-stats .stat-tile { background: var(--surface); box-shadow: var(--shadow); }
 .admin-toolbar { align-items: flex-end; }
 .admin-toolbar .field { flex: 1 1 9rem; max-width: 14rem; font-size: 0.85rem; color: var(--muted); }
+.admin-toolbar .field.admin-search { flex: 2 1 14rem; max-width: 22rem; }
 .table-card { padding: 0.25rem 0.5rem; }
 .table-card .table tr:last-child td { border-bottom: 0; }
 .table-card .table a { font-weight: 600; text-decoration: none; }

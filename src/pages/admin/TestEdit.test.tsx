@@ -1,16 +1,46 @@
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
-import { describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import TestEdit from './TestEdit'
 
+const admin = vi.hoisted(() => ({
+  listUnpublishedProblems: vi.fn(),
+  listProblemsByIds: vi.fn(),
+}))
 vi.mock('../../lib/adminApi', () => ({
-  listUnpublishedProblems: async () => [],
-  listProblemsByIds: async () => [],
-  loadTest: async () => ({ id: 7, title: 'T', description: '', duration_minutes: 20, status: 'draft', problemIds: [] }),
+  ...admin,
+  loadTest: async () => ({ id: 7, title: 'T', description: '', duration_minutes: 20, status: 'draft', problemIds: [1] }),
   saveTest: async () => 7,
   setTestStatus: async () => undefined,
 }))
+vi.mock('../../lib/api', () => ({ figureUrl: (p: string | null) => (p ? `https://img/${p}` : null) }))
+
+beforeEach(() => {
+  admin.listUnpublishedProblems.mockResolvedValue([])
+  admin.listProblemsByIds.mockResolvedValue([])
+})
+
+describe('TestEdit pictures', () => {
+  it('shows the small picture of a chosen problem and of one that can be added, and none without a picture', async () => {
+    const rows = [
+      { id: 1, number: 20, title: 'Chosen', image_path: '020.png' },
+      { id: 2, number: 21, title: 'Free', image_path: '021.png' },
+      { id: 3, number: 22, title: 'Bare', image_path: null },
+    ]
+    admin.listUnpublishedProblems.mockResolvedValue(rows)
+    admin.listProblemsByIds.mockResolvedValue([rows[0]])
+    render(
+      <MemoryRouter initialEntries={['/admin/tests/7']}>
+        <Routes><Route path="/admin/tests/:id" element={<TestEdit />} /></Routes>
+      </MemoryRouter>,
+    )
+    expect(await screen.findByRole('img', { name: 'Picture of problem 20' })).toHaveAttribute('src', 'https://img/020.png')
+    expect(screen.getByRole('img', { name: 'Picture of problem 21' })).toHaveAttribute('src', 'https://img/021.png')
+    expect(screen.getByText('Bare')).toBeInTheDocument()
+    expect(screen.getAllByRole('img')).toHaveLength(2)
+  })
+})
 
 describe('TestEdit share link', () => {
   it('shows the link built from the id and copies it', async () => {

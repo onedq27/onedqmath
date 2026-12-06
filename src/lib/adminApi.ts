@@ -466,11 +466,12 @@ export interface PlainProblem {
   id: number
   number: number
   title: string
+  image_path: string | null
 }
 
 export async function listProblemsByIds(ids: number[]): Promise<PlainProblem[]> {
   if (ids.length === 0) return []
-  const { data, error } = await supabase.from('problems').select('id,number,title').in('id', ids)
+  const { data, error } = await supabase.from('problems').select('id,number,title,image_path').in('id', ids)
   check(error)
   return (data ?? []) as PlainProblem[]
 }
@@ -482,7 +483,7 @@ export async function listProblemsByIds(ids: number[]): Promise<PlainProblem[]> 
 export async function listUnpublishedProblems(forTestId: number | null = null): Promise<PlainProblem[]> {
   const [problems, links] = await Promise.all([
     fetchAll<PlainProblem>((a, b) =>
-      supabase.from('problems').select('id,number,title').eq('is_published', false).order('number').range(a, b),
+      supabase.from('problems').select('id,number,title,image_path').eq('is_published', false).order('number').range(a, b),
     ),
     fetchAll<{ problem_id: number; test_id: number }>((a, b) =>
       supabase.from('test_problems').select('problem_id,test_id').order('test_id').order('problem_id').range(a, b),

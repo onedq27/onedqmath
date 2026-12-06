@@ -210,6 +210,19 @@ describe('Catalog', () => {
       expect(screen.getByRole('link', { name: /Problem no 31\./ })).toBeInTheDocument()
     })
 
+    it('finds a problem by its number, with or without #', async () => {
+      api.catalog.mockResolvedValue(many.map((r) => ({ ...r, title: `Title ${String.fromCharCode(65 + (r.number % 26))}` })))
+      renderPage()
+      const box = await screen.findByPlaceholderText('Search by title or number')
+      await userEvent.type(box, '37')
+      expect(screen.getAllByRole('link', { name: /Title/ })).toHaveLength(1)
+      expect(screen.getByRole('link', { name: /Title/ })).toHaveAttribute('href', '/p/37')
+      await userEvent.clear(box)
+      await userEvent.type(box, ' #8 ')
+      expect(screen.getAllByRole('link', { name: /Title/ })).toHaveLength(1)
+      expect(screen.getByRole('link', { name: /Title/ })).toHaveAttribute('href', '/p/8')
+    })
+
     it('goes back to the first page when a filter changes', async () => {
       renderPage()
       await screen.findByRole('link', { name: /Problem no 1\./ })
