@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import MathText from '../../components/MathText'
+import { figureUrl } from '../../lib/api'
 import { listProblems, setProblemFlag, type ProblemRow } from '../../lib/adminApi'
 import { fetchLevels, fetchTopics } from '../../lib/taxonomy'
 import { useLoad } from './useLoad'
@@ -112,13 +113,20 @@ export default function Problems() {
           <table className="table">
             <thead>
               <tr>
-                <th>No.</th><th>Title</th><th>Level</th><th>Topics</th><th>Type</th><th>Free</th><th>Published</th><th />
+                <th>No.</th><th>Picture</th><th>Title</th><th>Level</th><th>Topics</th><th>Type</th><th>Free</th><th>Published</th><th />
               </tr>
             </thead>
             <tbody>
               {rows.map((p) => (
                 <tr key={p.id}>
                   <td><span className="catalog-num">{p.number}</span></td>
+                  <td>
+                    {figureUrl(p.image_path) ? (
+                      <img className="test-item-thumb" src={figureUrl(p.image_path)!} alt={`Picture of problem ${p.number}`} loading="lazy" />
+                    ) : (
+                      <span className="test-item-thumb empty" aria-hidden="true" />
+                    )}
+                  </td>
                   <td><Link to={`/admin/problems/${p.id}`}><MathText text={p.title} /></Link></td>
                   <td><span className="badge" data-level={levelName(p.level_id).toLowerCase()}>{levelName(p.level_id)}</span></td>
                   <td>{topicNames(p.topic_ids)}</td>

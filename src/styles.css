@@ -450,6 +450,7 @@ img { max-width: 100%; }
   flex: 0 0 auto; width: 6rem; aspect-ratio: 16 / 10; object-fit: contain;
   background: #0b0e14; border: 1px solid var(--border); border-radius: 10px;
 }
+.test-item-thumb { display: block; }
 .test-item-thumb.empty { background: var(--bg-2); border-style: dashed; }
 @media (max-width: 600px) { .test-item-thumb { width: 4.5rem; } }
 .test-num {

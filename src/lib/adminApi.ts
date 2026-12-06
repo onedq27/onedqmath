@@ -84,6 +84,7 @@ export interface ProblemRow {
   id: number
   number: number
   title: string
+  image_path: string | null
   level_id: number | null
   topic_ids: number[]
   answer_type: AnswerType | null
@@ -100,7 +101,7 @@ export async function listProblems(): Promise<ProblemRow[]> {
     fetchAll<Omit<ProblemRow, 'testTitle' | 'testOpen' | 'topic_ids'> & { problem_topics: { topic_id: number }[] | null }>((a, b) =>
       supabase
         .from('problems')
-        .select('id,number,title,level_id,answer_type,is_free,is_published,problem_topics(topic_id)')
+        .select('id,number,title,image_path,level_id,answer_type,is_free,is_published,problem_topics(topic_id)')
         .order('number')
         .range(a, b),
     ),
