@@ -163,6 +163,29 @@ describe('Problem page', () => {
     expect(within(nav).queryByRole('link', { name: /Previous/ })).toBeNull()
   })
 
+  it('marks a neighbour that is already solved', async () => {
+    api.catalog.mockResolvedValue([
+      { number: 5, title: 'Five', level_id: 1, topic_ids: [1], is_free: true, has_video: false, solved: true, image_path: null },
+      { number: 7, title: 'Sample title', level_id: 1, topic_ids: [1], is_free: true, has_video: false, solved: false, image_path: null },
+      { number: 9, title: 'Nine', level_id: 1, topic_ids: [1], is_free: true, has_video: false, solved: false, image_path: null },
+    ])
+    renderPage()
+    const prev = await screen.findByRole('link', { name: /Previous.*Five/ })
+    expect(within(prev).getByText('Solved')).toBeInTheDocument()
+    expect(within(screen.getByRole('link', { name: /Next.*Nine/ })).queryByText('Solved')).toBeNull()
+  })
+
+  it('marks the problem just solved when it becomes the previous one', async () => {
+    api.checkAnswer.mockResolvedValue(true)
+    renderPage()
+    await userEvent.type(await screen.findByRole('textbox'), '3')
+    await userEvent.click(screen.getByRole('button', { name: 'Check' }))
+    api.getProblem.mockResolvedValue({ ...problem, number: 9, title: 'Nine' })
+    await userEvent.click(await screen.findByRole('link', { name: /Next.*Nine/ }))
+    await screen.findByRole('heading', { name: 'Nine' })
+    expect(within(screen.getByRole('link', { name: /Previous.*Sample title/ })).getByText('Solved')).toBeInTheDocument()
+  })
+
   it('shows the problem without neighbours when the list cannot be loaded', async () => {
     api.catalog.mockRejectedValue(new Error('offline'))
     renderPage()

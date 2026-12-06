@@ -94,18 +94,18 @@ export default function Problem() {
   const neighbours = (previous || next) && (
     <nav className="problem-nav" aria-label="Previous and next problem">
       {previous ? (
-        <Link to={`/p/${previous.number}`} className="card problem-nav-link">
+        <Link to={`/p/${previous.number}`} className={`card problem-nav-link${previous.solved ? ' is-solved' : ''}`}>
           <span className="problem-nav-arrow" aria-hidden="true">←</span>
           <span className="problem-nav-text">
-            <span className="problem-nav-label">Previous <span className="catalog-num">{previous.number}</span></span>
+            <span className="problem-nav-label">Previous <span className="catalog-num">{previous.number}</span>{previous.solved && <span className="problem-nav-done">Solved</span>}</span>
             <span className="problem-nav-title"><MathText text={previous.title} /></span>
           </span>
         </Link>
       ) : <span />}
       {next ? (
-        <Link to={`/p/${next.number}`} className="card problem-nav-link is-next">
+        <Link to={`/p/${next.number}`} className={`card problem-nav-link is-next${next.solved ? ' is-solved' : ''}`}>
           <span className="problem-nav-text">
-            <span className="problem-nav-label">Next <span className="catalog-num">{next.number}</span></span>
+            <span className="problem-nav-label">Next <span className="catalog-num">{next.number}</span>{next.solved && <span className="problem-nav-done">Solved</span>}</span>
             <span className="problem-nav-title"><MathText text={next.title} /></span>
           </span>
           <span className="problem-nav-arrow" aria-hidden="true">→</span>
@@ -147,7 +147,10 @@ export default function Problem() {
     try {
       const ok = await checkAnswer(number, value)
       setResult(ok ? 'correct' : 'wrong')
-      if (ok) setSolved(true)
+      if (ok) {
+        setSolved(true)
+        setList((rows) => rows && rows.map((r) => (r.number === number ? { ...r, solved: true } : r)))
+      }
     } catch {
       setResult('error')
     } finally {
