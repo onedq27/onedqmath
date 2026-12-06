@@ -137,7 +137,7 @@ export default function Catalog() {
                 className="input search"
                 type="search"
                 aria-label="Search problems"
-                placeholder="Search by title or number"
+                placeholder="Search problems"
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
               />

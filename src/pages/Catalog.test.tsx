@@ -213,7 +213,7 @@ describe('Catalog', () => {
     it('finds a problem by its number, with or without #', async () => {
       api.catalog.mockResolvedValue(many.map((r) => ({ ...r, title: `Title ${String.fromCharCode(65 + (r.number % 26))}` })))
       renderPage()
-      const box = await screen.findByPlaceholderText('Search by title or number')
+      const box = await screen.findByPlaceholderText('Search problems')
       await userEvent.type(box, '37')
       expect(screen.getAllByRole('link', { name: /Title/ })).toHaveLength(1)
       expect(screen.getByRole('link', { name: /Title/ })).toHaveAttribute('href', '/p/37')
