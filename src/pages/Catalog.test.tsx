@@ -195,19 +195,19 @@ describe('Catalog', () => {
       api.catalog.mockResolvedValue(many)
     })
 
-    it('shows 24 problems a page and moves with the page buttons', async () => {
+    it('shows 15 problems a page and moves with the page buttons', async () => {
       renderPage()
       await screen.findByRole('link', { name: /Problem no 1\./ })
-      expect(screen.getByRole('link', { name: /Problem no 24\./ })).toBeInTheDocument()
-      expect(screen.queryByRole('link', { name: /Problem no 25\./ })).toBeNull()
+      expect(screen.getByRole('link', { name: /Problem no 15\./ })).toBeInTheDocument()
+      expect(screen.queryByRole('link', { name: /Problem no 16\./ })).toBeNull()
       const pages = screen.getByRole('navigation', { name: 'Pages' })
       expect(within(pages).getByRole('button', { name: 'Page 1' })).toHaveAttribute('aria-current', 'page')
-      await userEvent.click(within(pages).getByRole('button', { name: 'Page 3' }))
+      await userEvent.click(within(pages).getByRole('button', { name: 'Page 4' }))
       expect(screen.getByRole('link', { name: /Problem no 60\./ })).toBeInTheDocument()
       expect(screen.queryByRole('link', { name: /Problem no 1\./ })).toBeNull()
       expect(within(pages).getByRole('button', { name: 'Next page' })).toBeDisabled()
       await userEvent.click(within(pages).getByRole('button', { name: 'Previous page' }))
-      expect(screen.getByRole('link', { name: /Problem no 25\./ })).toBeInTheDocument()
+      expect(screen.getByRole('link', { name: /Problem no 31\./ })).toBeInTheDocument()
     })
 
     it('goes back to the first page when a filter changes', async () => {

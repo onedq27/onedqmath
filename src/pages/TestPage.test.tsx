@@ -7,7 +7,7 @@ vi.mock('../lib/api', async () => {
   const actual = await vi.importActual<typeof import('../lib/api')>('../lib/api')
   return {
     ApiError: actual.ApiError,
-    figureUrl: () => null,
+    figureUrl: (p: string | null) => (p ? `https://img/${p}` : null),
     listTests: vi.fn(),
     startTest: vi.fn(),
     getAttempt: vi.fn(),
@@ -50,6 +50,7 @@ function result(revealed: boolean): TestResult {
         title: 'First',
         answer_type: 'number',
         my_answer: '7',
+        image_path: '007.png',
         // the server sends these only once revealed; present here to prove the page hides them
         is_correct: true,
         statement: 'Count',
@@ -117,6 +118,22 @@ describe('TestPage', () => {
     expect(api.saveAnswer).toHaveBeenCalledWith(5, 11, '9')
     expect(screen.getByText('Result')).toBeInTheDocument()
     expect(api.submitTest).toHaveBeenCalledTimes(1)
+  })
+
+  it('shows the small picture of each problem in the result, and none when a problem has no picture', async () => {
+    vi.mocked(api.getAttempt).mockResolvedValue({ ...attempt(), finished: true })
+    const first = renderPage()
+    await flush()
+    expect(screen.getByRole('img', { name: 'Picture of problem 1' })).toHaveAttribute('src', 'https://img/007.png')
+    first.unmount()
+
+    const bare = result(false)
+    delete bare.items[0].image_path
+    vi.mocked(api.testResult).mockResolvedValue(bare)
+    renderPage()
+    await flush()
+    expect(screen.getByText('First')).toBeInTheDocument()
+    expect(screen.queryByRole('img')).toBeNull()
   })
 
   it('before the reveal shows score, time and own answers, but not which were right', async () => {

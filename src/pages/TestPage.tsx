@@ -40,13 +40,16 @@ function ResultView({ testId, result }: { testId: number; result: TestResult }) 
       {!result.revealed && (
         <p className="muted note">Which answers were right, and the solutions, appear when the test closes.</p>
       )}
-      {result.items.map((item) => (
+      {result.items.map((item) => {
+        const img = figureUrl(item.image_path ?? null)
+        return (
         <div
           className={`card stack test-item${result.revealed ? (item.is_correct ? ' right' : ' wrong') : ''}`}
           key={item.position}
         >
           <div className="test-item-head">
             <span className="test-num">{item.position}</span>
+            {img && <img className="test-item-thumb" src={img} alt={`Picture of problem ${item.position}`} loading="lazy" />}
             <strong className="test-item-title">
               <MathText text={item.title} />
             </strong>
@@ -71,7 +74,8 @@ function ResultView({ testId, result }: { testId: number; result: TestResult }) 
             </>
           )}
         </div>
-      ))}
+        )
+      })}
     </div>
   )
 }

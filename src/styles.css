@@ -446,6 +446,11 @@ img { max-width: 100%; }
 .progress-fill.still { animation: none; transition: width 0.3s var(--ease); }
 .test-item-head { display: flex; align-items: center; gap: 0.75rem; }
 .test-item-title { flex: 1 1 auto; min-width: 0; }
+.test-item-thumb {
+  flex: 0 0 auto; width: 6rem; aspect-ratio: 16 / 10; object-fit: contain;
+  background: #0b0e14; border: 1px solid var(--border); border-radius: 10px;
+}
+@media (max-width: 600px) { .test-item-thumb { width: 4.5rem; } }
 .test-num {
   flex: 0 0 auto; display: grid; place-items: center; width: 2rem; height: 2rem; border-radius: 50%;
   font-size: 0.9rem; font-weight: 700; color: var(--muted); background: var(--bg-2); border: 1px solid var(--border-strong);

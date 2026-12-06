@@ -53,6 +53,7 @@ insert into public.problems (id, number, title, statement, answer_type, is_free,
   (9103, 103, 'Gamma', 'Find $c$.', 'number', true, false),
   (9104, 104, 'Delta', 'Public.', 'number', true, true),
   (9105, 105, 'Epsilon', 'Spare.', 'number', true, false);
+update public.problems set image_path = '102.png' where id = 9102;
 insert into public.problem_choices (id, problem_id, text, sort_order) overriding system value values
   (9201, 9102, 'B one', 1), (9202, 9102, 'B two', 2), (9203, 9102, 'B three', 3);
 insert into public.problem_secrets (problem_id, numeric_answer, correct_choice_id, solution) values
@@ -294,10 +295,10 @@ select is((select row(r->>'score', r->>'total', r->>'duration_seconds', r->>'rev
              from public.test_result(801) r),
   '(2,3,90,false)', 'test_result on a published test: score 2 of 3, 90 s, not revealed');
 select is(public.test_result(801)->'items',
-  '[{"position": 1, "title": "Beta", "answer_type": "choice", "my_answer": "B two"},
-    {"position": 2, "title": "Alpha", "answer_type": "number", "my_answer": "5"},
-    {"position": 3, "title": "Gamma", "answer_type": "number", "my_answer": null}]'::jsonb,
-  'unrevealed items: position, title, answer_type, my_answer (choice text) only; no is_correct');
+  '[{"position": 1, "title": "Beta", "answer_type": "choice", "image_path": "102.png", "my_answer": "B two"},
+    {"position": 2, "title": "Alpha", "answer_type": "number", "image_path": null, "my_answer": "5"},
+    {"position": 3, "title": "Gamma", "answer_type": "number", "image_path": null, "my_answer": null}]'::jsonb,
+  'unrevealed items: position, title, answer_type, image_path, my_answer (choice text) only; no is_correct');
 
 -- ---- user2 (b2): never submits; deadline passes ---------------------------------------
 select pg_temp.act_as('authenticated', '00000000-0000-0000-0000-0000000000b2');
@@ -381,11 +382,11 @@ update public.test_attempts set started_at = now() - interval '700 seconds',
 select pg_temp.act_as('authenticated', '00000000-0000-0000-0000-0000000000b1');
 select is((public.test_result(801)->>'revealed')::boolean, true, 'closed and no attempt running: revealed');
 select is(public.test_result(801)->'items',
-  '[{"position": 1, "title": "Beta", "answer_type": "choice", "my_answer": "B two", "is_correct": true,
+  '[{"position": 1, "title": "Beta", "answer_type": "choice", "image_path": "102.png", "my_answer": "B two", "is_correct": true,
      "statement": "Pick $b$.", "correct_answer": "B two", "solution": "Sol beta"},
-    {"position": 2, "title": "Alpha", "answer_type": "number", "my_answer": "5", "is_correct": true,
+    {"position": 2, "title": "Alpha", "answer_type": "number", "image_path": null, "my_answer": "5", "is_correct": true,
      "statement": "Find $a$.", "correct_answer": "5", "solution": "Sol alpha"},
-    {"position": 3, "title": "Gamma", "answer_type": "number", "my_answer": null, "is_correct": false,
+    {"position": 3, "title": "Gamma", "answer_type": "number", "image_path": null, "my_answer": null, "is_correct": false,
      "statement": "Find $c$.", "correct_answer": "7.5", "solution": "Sol gamma"}]'::jsonb,
   'revealed items add statement, correct_answer (choice text; 7.50 shown as 7.5) and solution');
 select throws_ok($$select public.get_solution(101)$$, null, 'not_found', 'get_solution on a test problem after the test → not_found');

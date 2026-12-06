@@ -15,7 +15,7 @@ interface Data {
   topics: TaxonomyItem[]
 }
 
-const PAGE_SIZE = 24
+const PAGE_SIZE = 15
 
 function nameOf(items: TaxonomyItem[], id: number) {
   return items.find((i) => i.id === id)?.name ?? ''

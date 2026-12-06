@@ -102,6 +102,8 @@ export interface ResultItem {
   title: string
   answer_type: AnswerType
   my_answer: string | null
+  /** Absent on a database older than migration 0011. */
+  image_path?: string | null
   is_correct?: boolean
   statement?: string
   correct_answer?: string | null
